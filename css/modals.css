@@ -1,0 +1,432 @@
+/* ===================================================================
+   Modal cards (Import / Settings)
+   Shared header + scrollable body + sticky footer layout used by
+   #importDiv, #manualImportDiv and #settingsDiv.
+   =================================================================== */
+/* Dims the song select screen behind an open modal; shown/hidden
+   together with #importDiv / #manualImportDiv / #settingsDiv so the
+   menus float over the (still-visible) song select instead of
+   replacing it with an empty background. */
+.modalBackdrop {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(5, 7, 10, 0.65);
+    backdrop-filter: blur(2px);
+    z-index: 40;
+}
+
+.modalCard {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 50;
+    background: #1f2833;
+    border: 1px solid #45a29e;
+    border-radius: 12px;
+    box-shadow: 0 10px 45px rgba(0, 0, 0, 0.55), 0 0 25px rgba(102, 252, 241, 0.15);
+    width: 380px;
+    max-width: 90vw;
+    max-height: 86vh;
+    height: auto !important; /* Overrides legacy JS height setting */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#settingsDiv.modalCard { width: 520px; }
+
+/* Pause menu: compact, no close button, buttons stacked with a gap */
+.pauseMenuCard { width: 320px; }
+.pauseMenuCard .modalBody { padding-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+.pauseMenuBtn { margin: 0; }
+
+/* Offset wizard (js/offsetWizard.js) */
+#offsetWizardDiv.modalCard { width: 440px; }
+
+.wizardTapPad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 150px;
+    padding: 18px;
+    border: 1.5px dashed rgba(102, 252, 241, 0.3);
+    border-radius: 10px;
+    background: rgba(102, 252, 241, 0.03);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.wizardTapPad.tapped { animation: wizardTapFlash 0.15s ease-out; }
+
+@keyframes wizardTapFlash {
+    from { background: rgba(102, 252, 241, 0.22); border-color: #66fcf1; }
+    to   { background: rgba(102, 252, 241, 0.03); border-color: rgba(102, 252, 241, 0.3); }
+}
+
+.wizardStatus {
+    font-size: 18px;
+    font-weight: 700;
+    color: #eafffd;
+    text-align: center;
+}
+
+.wizardProgress {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(102, 252, 241, 0.1);
+    overflow: hidden;
+}
+
+.wizardProgressFill {
+    width: 0;
+    height: 100%;
+    background: #66fcf1;
+    transition: width 0.1s linear;
+}
+
+.wizardResult {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Tap errors plotted from early (left) to late (right); the center line is "on the beat" */
+.wizardStrip {
+    position: relative;
+    height: 28px;
+    border-radius: 6px;
+    background: #0b0c10;
+    border: 1px solid rgba(102, 252, 241, 0.2);
+}
+
+.wizardStripCenter {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.wizardStripTick {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    margin-left: -1px;
+    background: rgba(102, 252, 241, 0.55);
+}
+
+.wizardStripMean {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: #fbbf24;
+}
+
+.wizardStripLabels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #6b7885;
+}
+
+.wizardStats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.wizardStat {
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(102, 252, 241, 0.05);
+    text-align: center;
+}
+
+.wizardStatLabel {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #6b7885;
+}
+
+.wizardStatValue {
+    margin-top: 3px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #eafffd;
+}
+
+.wizardStatValue.highlight { color: #66fcf1; }
+
+.modalHeader {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid rgba(102, 252, 241, 0.12);
+}
+
+.modalTitleGroup {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: left;
+}
+
+.modalIcon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    background: rgba(102, 252, 241, 0.08);
+    border: 1px solid rgba(102, 252, 241, 0.25);
+    border-radius: 10px;
+}
+
+.modalTitle {
+    font-size: 17px;
+    font-weight: 700;
+    color: #eafffd;
+    letter-spacing: 0.2px;
+}
+
+.modalSubtitle {
+    margin-top: 3px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #8ea3ad;
+    line-height: 1.4;
+}
+
+.modalCloseBtn {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: 1px solid rgba(102, 252, 241, 0.2);
+    border-radius: 8px;
+    color: #8ea3ad;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.modalCloseBtn:hover {
+    color: #ff6b6b;
+    border-color: rgba(255, 92, 92, 0.4);
+    background: rgba(255, 92, 92, 0.08);
+}
+
+.modalBody {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 18px 22px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    text-align: left;
+}
+
+.modalBody::-webkit-scrollbar { width: 8px; }
+.modalBody::-webkit-scrollbar-track { background: transparent; }
+.modalBody::-webkit-scrollbar-thumb { background: rgba(102, 252, 241, 0.22); border-radius: 8px; }
+.modalBody::-webkit-scrollbar-thumb:hover { background: rgba(102, 252, 241, 0.4); }
+
+.modalFooter {
+    flex: 0 0 auto;
+    padding: 14px 22px 20px;
+    border-top: 1px solid rgba(102, 252, 241, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Grouped field sections inside the settings modal body */
+.formSection {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.formSection + .formSection {
+    padding-top: 16px;
+    border-top: 1px solid rgba(102, 252, 241, 0.08);
+}
+
+.formSectionTitle {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #5c6773;
+}
+
+.formField {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.formField label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #c7d0d9;
+}
+
+.fieldHint {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: #6b7885;
+    line-height: 1.45;
+}
+
+/* Two-up grid for compact numeric gameplay settings */
+.formGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 14px;
+}
+
+.formGrid .formField.spanFull {
+    grid-column: 1 / -1;
+}
+
+/* Select dropdowns (e.g. HUD font picker), styled to match input[type=text] */
+select {
+    width: 100%;
+    background-color: #0b0c10;
+    border: 1px solid #45a29e;
+    color: #ffffff;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+select:focus {
+    border-color: #66fcf1;
+    box-shadow: 0 0 8px rgba(102, 252, 241, 0.4);
+}
+
+/* Color swatch inputs used throughout the Skin section */
+input[type="color"] {
+    width: 100%;
+    height: 34px;
+    padding: 2px;
+    border: 1px solid #45a29e;
+    border-radius: 6px;
+    background: #0b0c10;
+    cursor: pointer;
+}
+
+input[type="color"]:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Inline "label + checkbox" rows used for HUD show/hide and color-override toggles */
+.checkboxLabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #c7d0d9;
+    cursor: pointer;
+}
+
+.checkboxLabel input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #66fcf1;
+    cursor: pointer;
+}
+
+/* Sub-heading inside a formSection, e.g. "Colors" / "Judgement Text" groupings */
+.formSubTitle {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #45a29e;
+    margin-top: 2px;
+}
+
+/* Per-judgement text + color customization rows */
+.judgeTable {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.judgeRow {
+    display: grid;
+    grid-template-columns: 70px 1fr 34px 34px;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Rows for per-element stroke (outline) color/width/enabled - Combo/Score/Accuracy/Judgement */
+.strokeRow {
+    display: grid;
+    grid-template-columns: 78px 1fr 50px 22px;
+    gap: 8px;
+    align-items: center;
+}
+
+.strokeRow.noColor {
+    grid-template-columns: 78px 50px 22px;
+}
+
+.strokeRow input[type="color"] {
+    height: 30px;
+}
+
+.strokeRow input[type="text"] {
+    text-align: center;
+    padding: 7px 4px;
+}
+
+.strokeRow input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #66fcf1;
+    cursor: pointer;
+    justify-self: center;
+}
+
+.judgeRow label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #9aa5b1;
+}
+
+.judgeRow input[type="text"] {
+    text-align: left;
+    padding: 7px 10px;
+}
+
+.judgeRow input[type="color"] {
+    height: 30px;
+}

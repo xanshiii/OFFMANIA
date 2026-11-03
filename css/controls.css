@@ -1,0 +1,206 @@
+/* Destructive action button, used inside .dangerZone */
+button.dangerBtn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid #c3423f;
+    color: #ff6b6b;
+    padding: 9px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+}
+
+button.dangerBtn:hover { background: rgba(195, 66, 63, 0.15); }
+
+/* Small text-link style buttons used to switch between import screens */
+.linkBtn {
+    background: transparent;
+    border: none;
+    color: #66fcf1;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-top: 2px;
+}
+
+.linkBtn:hover { color: #ffffff; }
+
+/* Keybind rows (lane keys + pause key) */
+.keybindRow {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+}
+
+.keybindBtn {
+    flex: 1;
+    background: #0b0c10;
+    border: 1px solid #45a29e;
+    color: #66fcf1;
+    padding: 10px 0;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.keybindBtn:hover { background: rgba(102, 252, 241, 0.1); }
+
+.keybindBtn.listening {
+    color: #0b0c10;
+    background: #66fcf1;
+    border-color: #66fcf1;
+}
+
+/* Danger zone (destructive actions) */
+.dangerZone {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid rgba(195, 66, 63, 0.35);
+    border-radius: 8px;
+    background: rgba(195, 66, 63, 0.06);
+}
+
+.dangerZoneTitle {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #ff8a8a;
+}
+
+.dangerZoneText {
+    font-size: 11.5px;
+    color: #c7a5a5;
+    line-height: 1.45;
+}
+
+/* Drag-and-drop file picker used by the import screens */
+.dropZone {
+    position: relative;
+    border: 1.5px dashed rgba(102, 252, 241, 0.3);
+    border-radius: 10px;
+    padding: 22px 16px;
+    text-align: center;
+    background: rgba(102, 252, 241, 0.03);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dropZone.dragover {
+    border-color: #66fcf1;
+    background: rgba(102, 252, 241, 0.1);
+}
+
+.dropZone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.dropZoneIcon {
+    display: block;
+    font-size: 22px;
+    color: #66fcf1;
+    margin-bottom: 8px;
+}
+
+.dropZoneText {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #eafffd;
+}
+
+.dropZoneHint {
+    display: block;
+    font-size: 11.5px;
+    color: #6b7885;
+    margin-top: 3px;
+}
+
+.fileSummary {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #9fe9e4;
+    font-weight: 500;
+}
+
+.fileSummary.empty { color: #5c6773; font-weight: 400; }
+
+/* Text Input Controls */
+input[type="text"] {
+    width: 100%;
+    background-color: #0b0c10;
+    border: 1px solid #45a29e;
+    color: #ffffff;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+input[type="text"]:focus {
+    border-color: #66fcf1;
+    box-shadow: 0 0 8px rgba(102, 252, 241, 0.4);
+}
+
+/* Action Buttons */
+input[type="submit"], button.primaryBtn {
+    width: 100%;
+    background: linear-gradient(135deg, #45a29e 0%, #66fcf1 100%);
+    border: none;
+    color: #0b0c10;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    font-family: inherit;
+}
+
+input[type="submit"]:hover, button.primaryBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(102, 252, 241, 0.4);
+}
+
+input[type="submit"]:active, button.primaryBtn:active {
+    transform: translateY(0);
+}
+
+button.primaryBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Secondary (outline) footer buttons, e.g. "Back to Song Select" */
+button.secondaryBtn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid #45a29e;
+    color: #66fcf1;
+    padding: 11px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+}
+
+button.secondaryBtn:hover { background: rgba(102, 252, 241, 0.1); }
