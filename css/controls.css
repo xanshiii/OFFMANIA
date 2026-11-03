@@ -137,8 +137,8 @@ button.dangerBtn:hover { background: rgba(195, 66, 63, 0.15); }
 
 .fileSummary.empty { color: #5c6773; font-weight: 400; }
 
-/* Text Input Controls */
-input[type="text"] {
+/* Text Input Controls (legacy markup only; new components use .ui-input) */
+input[type="text"]:where(:not(.ui-input)) {
     width: 100%;
     background-color: #0b0c10;
     border: 1px solid #45a29e;
@@ -151,7 +151,7 @@ input[type="text"] {
     text-align: center;
 }
 
-input[type="text"]:focus {
+input[type="text"]:where(:not(.ui-input)):focus {
     border-color: #66fcf1;
     box-shadow: 0 0 8px rgba(102, 252, 241, 0.4);
 }

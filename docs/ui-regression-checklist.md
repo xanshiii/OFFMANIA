@@ -18,14 +18,24 @@ IndexedDB database: `BosuBaniaLibrary` (stores `beatmapSets`, `scores`).
 - [ ] Empty library (fresh profile / after clearing) shows the empty hint with a working Import button.
 
 ## 2. Song Select
-- [ ] Search filters the list as you type.
+- [ ] Search filters the list as you type; several words must all match (title, artist, mapper or difficulty).
+      "No matches" state has a working Clear search button; Esc in the search box clears it, a second Esc leaves it.
+- [ ] Typing anywhere on Song Select starts a search; Ctrl+F and / focus the search box.
 - [ ] Sort by Title / Artist / Recently Added / Difficulty each reorders the list.
+- [ ] Group by Artist shows one header per artist with a set count; None removes the headers.
 - [ ] Sort and Group choices survive a page reload.
-- [ ] Clicking a set expands it and shows its difficulties; carousel offset follows scroll and window resize.
-- [ ] Selecting a difficulty updates title, artist, stars, duration and the local leaderboard.
+- [ ] A set is always selected (the hardest difficulty by default); its card expands to show its difficulties.
+      Carousel curve follows scroll and window resize.
+- [ ] Clicking another set selects it. Clicking a difficulty selects it; clicking the selected difficulty again plays it.
+- [ ] Selecting a difficulty updates title, artist, mapper, stars, length, BPM, keys, notes/holds, OD/HP,
+      background tint and the local leaderboard.
 - [ ] Best grade/score shows on difficulties that have been played.
-- [ ] Delete set: first click arms (confirm state), second click deletes; list refreshes.
-- [ ] Launching a difficulty starts gameplay (see 5).
+- [ ] Keyboard: Up/Down step through difficulties (continuing into the next/previous set), Left/Right step
+      through sets (wrapping), F2 picks a random set, Enter plays. Enter on a focused button activates the button.
+      Keys do nothing while a modal or confirm dialog is open.
+- [ ] Delete (trash icon on the card head) asks via a confirm dialog; Cancel and Esc keep the set; Delete removes it,
+      shows a toast, keeps scores, and moves the selection to the next set.
+- [ ] Play button / launching a difficulty starts gameplay (see 6); returning keeps the same selection.
 
 ## 3. Import
 - [ ] "+ Import beatmaps" opens the Import modal with backdrop; file summary says "No files selected".

@@ -10,15 +10,10 @@
 window.addEventListener("beforeunload", savePlaytime);
 
 loadLibraryPrefs();
+initSongSelect();
 refreshLibrary();
 loadPlaytime();
 updatePlaytimeDisplay();
-
-(function () {
-    var listEl = document.getElementById("beatmapList");
-    if (listEl) listEl.addEventListener("scroll", requestCarouselUpdate, { passive: true });
-    window.addEventListener("resize", requestCarouselUpdate);
-})();
 
 loadBindKeys();
 updateBindLabels();
