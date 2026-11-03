@@ -58,8 +58,7 @@ function buildMetronomeBuffer() {
 }
 
 function isOffsetWizardOpen() {
-    var div = document.getElementById("offsetWizardDiv");
-    return !!div && div.style.display === "flex";
+    return UI.modals.isOpen("offsetWizard");
 }
 
 function isOffsetWizardRunning() {
@@ -81,17 +80,14 @@ function wireOffsetWizardPad() {
 
 function openOffsetWizard() {
     wireOffsetWizardPad();
-    document.getElementById("settingsDiv").style.display = "none";
-    showModalBackdrop();
-    document.getElementById("offsetWizardDiv").style.display = "flex";
+    UI.modals.swap("settings", "offsetWizard");
     resetOffsetWizardView();
 }
 
 // Back to the settings modal it was opened from.
 function closeOffsetWizard() {
     stopOffsetWizardRun();
-    document.getElementById("offsetWizardDiv").style.display = "none";
-    document.getElementById("settingsDiv").style.display = "flex";
+    UI.modals.swap("offsetWizard", "settings");
 }
 
 function applyOffsetWizard() {

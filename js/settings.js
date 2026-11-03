@@ -47,8 +47,6 @@ function confirmClearAllBeatmaps() {
 }
 
 function applyGameSettings() {
-    var resultsDiv = document.getElementById("resultsDiv");
-    if (resultsDiv) resultsDiv.style.display = "none";
     Scale = Number(document.getElementById("inputScale").value);
     if (!(Scale > 0)) Scale = 100; // blank/invalid zoom would collapse the canvas
 
@@ -62,10 +60,10 @@ function applyGameSettings() {
     draw_Receptors();
     pixiApp.renderer.render(pixiApp.stage);
 
+    // Shows the canvas + screen HUD and hides song select / results.
+    UI.screens.show("gameplay");
     var canvasdiv = document.getElementById("canvasdiv");
-    canvasdiv.style.display = "grid";
     canvasdiv.style.width = String(canvasWidth * Scale / 100) + "px";
-    screenHUD.style.display = "block";
     pixiCanvas.style.border = "4px solid #000";
     scrollDuration = Number(document.getElementById("scrollDurationInput").value);
     if (!(scrollDuration > 0)) scrollDuration = 500; // blank/invalid input would divide by zero or flip the scroll
@@ -165,8 +163,7 @@ function wireSettingsAutosave() {
 }
 
 function isSettingsOpen() {
-    var div = document.getElementById("settingsDiv");
-    return !!div && div.style.display === "flex";
+    return UI.modals.isOpen("settings");
 }
 
 function saveAllSettings() {

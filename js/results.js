@@ -36,17 +36,15 @@ function gradeInfoForAccuracyPercent(accPct, judgements) {
     return info;
 }
 
+// Both leave the results screen by showing another screen (gameplay via restartMap() ->
+// applyGameSettings(), or song select via backToLibrary()).
 function retryFromResults() {
     window.removeEventListener("keydown", endScreenKeyListener, true);
-    var resultsDiv = document.getElementById("resultsDiv");
-    if (resultsDiv) resultsDiv.style.display = "none";
     restartMap();
 }
 
 function songSelectFromResults() {
     window.removeEventListener("keydown", endScreenKeyListener, true);
-    var resultsDiv = document.getElementById("resultsDiv");
-    if (resultsDiv) resultsDiv.style.display = "none";
     if (audio1) { audio1.pause(); audio1.currentTime = 0; }
     backToLibrary();
 }
@@ -320,10 +318,8 @@ function recordCompletedPlay() {
 
 function EndingScene() {
     pixiApp.renderer.clear(); 
-    document.getElementById("canvasdiv").style.display = "none";
-    screenHUD.style.display = "none";
     renderResultsScreen();
-    document.getElementById("resultsDiv").style.display = "flex";
+    UI.screens.show("results"); // hides the gameplay canvas and screen HUD
 
     recordCompletedPlay().then(function (result) {
         var newBestEl = document.getElementById("resultsNewBest");

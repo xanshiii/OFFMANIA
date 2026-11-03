@@ -1,26 +1,34 @@
 "use strict";
 // Modals, pause menu and navigation between screens.
+//
+// Visibility goes through UI.screens / UI.modals (js/ui/screens.js). Never read or write
+// style.display on these elements directly: the manager is the source of truth for what is open.
 
-function showModalBackdrop() {
-    var backdrop = document.getElementById("modalBackdrop");
-    if (backdrop) backdrop.style.display = "block";
-}
+// Screens are mutually exclusive; showing one hides the others.
+UI.screens.register("songSelect", [{ el: "libraryDiv", display: "flex" }], { active: true });
+UI.screens.register("gameplay", [
+    { el: "canvasdiv", display: "grid" },
+    { el: function () { return screenHUD; }, display: "block" }   // created in js/hud.js
+]);
+UI.screens.register("results", [{ el: "resultsDiv", display: "flex" }]);
 
-function hideModalBackdrop() {
-    var backdrop = document.getElementById("modalBackdrop");
-    if (backdrop) backdrop.style.display = "none";
-}
-
-function closeActiveModal() {
+// Modals share #modalBackdrop. onDismiss runs for backdrop clicks and decides what "dismiss" means.
+UI.modals.useBackdrop("modalBackdrop");
+UI.modals.register("import", "importDiv", { onDismiss: function () { cancelImport(); } });
+UI.modals.register("manualImport", "manualImportDiv", { onDismiss: function () { cancelManualImport(); } });
+UI.modals.register("settings", "settingsDiv", { onDismiss: function () { backToLibrary(); } });
+UI.modals.register("offsetWizard", "offsetWizardDiv", {
     // A stray click outside the tap pad shouldn't throw away a calibration run in progress.
-    if (isOffsetWizardOpen()) { if (!isOffsetWizardRunning()) closeOffsetWizard(); return; }
-    if (document.getElementById("importDiv").style.display === "flex") { cancelImport(); return; }
-    if (document.getElementById("manualImportDiv").style.display === "flex") { cancelManualImport(); return; }
-    if (document.getElementById("settingsDiv").style.display === "flex") { backToLibrary(); return; }
-    if (document.getElementById("pauseMenuDiv").style.display === "flex") { resumeGameplay(); return; }
+    onDismiss: function () { if (!isOffsetWizardRunning()) closeOffsetWizard(); }
+});
+UI.modals.register("pause", "pauseMenuDiv", { onDismiss: function () { resumeGameplay(); } });
+
+// Kept as a global for any remaining callers; the backdrop itself is wired by UI.modals.useBackdrop.
+function closeActiveModal() {
+    UI.modals.dismissTop();
 }
 
-var pauseMenuOpen = false;
+var pauseMenuOpen = false; // read every frame by the game loop, kept in sync with the "pause" modal
 
 function togglePauseMenu() {
     if (pauseMenuOpen) resumeGameplay(); else openPauseMenu();
@@ -32,15 +40,12 @@ function openPauseMenu() {
     if (audio1 && !audio1.paused) audio1.pause();
     lastPlaytimeFrame = 0;
     savePlaytime();
-    showModalBackdrop();
-    document.getElementById("pauseMenuDiv").style.display = "flex";
+    UI.modals.open("pause");
 }
 
 function hidePauseMenu() {
     pauseMenuOpen = false;
-    var menu = document.getElementById("pauseMenuDiv");
-    if (menu) menu.style.display = "none";
-    hideModalBackdrop();
+    UI.modals.close("pause");
 }
 
 function resumeGameplay() {
@@ -78,24 +83,21 @@ function quitToSongSelect() {
 }
 
 function showSettings() {
-    showModalBackdrop();
     populateSkinUI();
     populateSkinList();
-    document.getElementById("settingsDiv").style.display = "flex";
+    UI.modals.open("settings");
 }
 
 function showImport() {
     var uploadOszMulti = document.getElementById("uploadOszMulti");
     if (uploadOszMulti) uploadOszMulti.value = "";
     updateFileSummary("uploadOszMulti", "oszFileSummary");
-    showModalBackdrop();
-    document.getElementById("manualImportDiv").style.display = "none";
-    document.getElementById("importDiv").style.display = "flex";
+    UI.modals.close("manualImport");
+    UI.modals.open("import");
 }
 
 function cancelImport() {
-    document.getElementById("importDiv").style.display = "none";
-    hideModalBackdrop();
+    UI.modals.close("import");
 }
 
 function showManualImport() {
@@ -105,25 +107,21 @@ function showManualImport() {
     if (uploadAudioImport) uploadAudioImport.value = "";
     updateFileSummary("uploadOsuMulti", "osuFileSummary");
     updateFileSummary("uploadAudioImport", "audioFileSummary");
-    showModalBackdrop();
-    document.getElementById("importDiv").style.display = "none";
-    document.getElementById("manualImportDiv").style.display = "flex";
+    UI.modals.close("import");
+    UI.modals.open("manualImport");
 }
 
 function cancelManualImport() {
-    document.getElementById("manualImportDiv").style.display = "none";
-    hideModalBackdrop();
+    UI.modals.close("manualImport");
 }
 
 function backToLibrary() {
-    if (document.getElementById("settingsDiv").style.display === "flex") {
+    // Save while Settings is still open: saveAllSettings() pulls pending skin edits from its inputs.
+    if (UI.modals.isOpen("settings")) {
         saveAllSettings();
     }
-    document.getElementById("settingsDiv").style.display = "none";
-    hideModalBackdrop();
-    document.getElementById("canvasdiv").style.display = "none";
-    screenHUD.style.display = "none";
-    document.getElementById("libraryDiv").style.display = "flex";
+    UI.modals.close("settings");
+    UI.screens.show("songSelect");
     refreshLibrary();
     updatePlaytimeDisplay();
 }

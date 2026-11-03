@@ -472,8 +472,6 @@ async function selectDifficulty(setId, diffIndex) {
         return;
     }
 
-    document.getElementById("libraryDiv").style.display = "none";
-    hideModalBackdrop();
-    document.getElementById("settingsDiv").style.display = "none";
-    launchGameplay();
+    UI.modals.close("settings");
+    launchGameplay(); // switches to the gameplay screen in applyGameSettings()
 }
