@@ -1,0 +1,141 @@
+/* Design tokens for the UI rewrite.
+   Only custom properties live here, so loading this file changes nothing on its own.
+   JS reads shared colors (grades, judgements, star ratings) through UI.cssVar() in js/ui/dom.js
+   instead of keeping its own copies. */
+
+:root {
+    /* ---- Fonts ---- */
+    --font-ui: 'Exo 2', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    --font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+
+    /* ---- Surfaces (dark, slightly blue-violet, lazer-style) ---- */
+    --hue-base: 230;
+    --bg-0: hsl(var(--hue-base) 22% 6%);    /* page */
+    --bg-1: hsl(var(--hue-base) 20% 10%);   /* panels */
+    --bg-2: hsl(var(--hue-base) 18% 14%);   /* raised: cards, inputs */
+    --bg-3: hsl(var(--hue-base) 16% 19%);   /* hover */
+    --bg-4: hsl(var(--hue-base) 15% 25%);   /* active / pressed */
+    --scrim: rgba(6, 7, 12, 0.72);           /* modal backdrop */
+    --glass: rgba(18, 20, 30, 0.72);         /* translucent bars over backgrounds */
+    --glass-blur: 14px;
+
+    --line-1: rgba(255, 255, 255, 0.06);     /* hairlines */
+    --line-2: rgba(255, 255, 255, 0.12);     /* borders */
+    --line-3: rgba(255, 255, 255, 0.22);     /* strong borders / focus-adjacent */
+
+    /* ---- Text ---- */
+    --text-1: #f2f4fa;   /* primary */
+    --text-2: #b4bad0;   /* secondary */
+    --text-3: #7c829b;   /* muted / hints */
+    --text-4: #555a70;   /* disabled */
+    --text-on-accent: #1a0b14;
+
+    /* ---- Accents ---- */
+    --accent: #ff66ab;                       /* osu! pink: primary actions, selection */
+    --accent-hover: #ff85bd;
+    --accent-press: #e5559a;
+    --accent-soft: rgba(255, 102, 171, 0.16);
+    --accent-glow: rgba(255, 102, 171, 0.45);
+    --accent-2: #66ccff;                     /* blue: info, secondary highlights */
+    --accent-2-soft: rgba(102, 204, 255, 0.16);
+
+    --success: #88da20;
+    --warning: #ffd966;
+    --danger: #ff4e6f;
+    --danger-hover: #ff6f89;
+    --danger-soft: rgba(255, 78, 111, 0.16);
+
+    --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent-2);
+
+    /* ---- Grades (values match GRADE_COLORS in js/results.js today) ---- */
+    --grade-ss: #fff6c8;
+    --grade-s: #f5c518;
+    --grade-a: #4ade80;
+    --grade-b: #60a5fa;
+    --grade-c: #c084fc;
+    --grade-d: #ff5c5c;
+    --grade-f: #ff2d2d;
+
+    /* ---- Judgements (values match the results screen labels today) ---- */
+    --judge-max: #66fcf1;
+    --judge-300: #4ade80;
+    --judge-200: #60a5fa;
+    --judge-100: #fbbf24;
+    --judge-50: #f97316;
+    --judge-miss: #ff5c5c;
+
+    /* ---- Star rating spectrum (thresholds live in starRatingColor(), js/library.js) ---- */
+    --star-0: #4290fb;   /* < 2.0 */
+    --star-1: #4fc0ff;   /* < 2.7 */
+    --star-2: #4fffd5;   /* < 3.5 */
+    --star-3: #7cff4f;   /* < 4.5 */
+    --star-4: #f6f05c;   /* < 5.5 */
+    --star-5: #ff8068;   /* < 6.5 */
+    --star-6: #ff4e6f;   /* < 7.5 */
+    --star-7: #c645b8;   /* < 8.5 */
+    --star-8: #6563de;   /* 8.5+ */
+
+    /* ---- Spacing (4px scale) ---- */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+    --sp-10: 40px;
+    --sp-12: 48px;
+
+    /* ---- Radii ---- */
+    --r-1: 4px;
+    --r-2: 8px;
+    --r-3: 12px;
+    --r-4: 18px;
+    --r-pill: 999px;
+
+    /* ---- Type scale ---- */
+    --fs-xs: 11px;
+    --fs-sm: 13px;
+    --fs-md: 15px;
+    --fs-lg: 18px;
+    --fs-xl: 24px;
+    --fs-2xl: 32px;
+    --fs-3xl: 44px;
+    --fs-display: 96px;
+
+    --fw-regular: 400;
+    --fw-medium: 500;
+    --fw-semibold: 600;
+    --fw-bold: 700;
+    --fw-black: 800;
+
+    /* ---- Elevation ---- */
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 4px 14px rgba(0, 0, 0, 0.45);
+    --shadow-3: 0 12px 40px rgba(0, 0, 0, 0.55);
+
+    /* ---- Motion ---- */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dur-1: 100ms;   /* hover, press */
+    --dur-2: 200ms;   /* small transitions */
+    --dur-3: 350ms;   /* panels, dialogs */
+    --dur-4: 600ms;   /* screen changes */
+
+    /* ---- Layers ---- */
+    --z-screen: 5;
+    --z-results: 30;
+    --z-backdrop: 40;
+    --z-modal: 50;
+    --z-toast: 10000;   /* above #screenHUD (9999) */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --dur-1: 0ms;
+        --dur-2: 0ms;
+        --dur-3: 0ms;
+        --dur-4: 0ms;
+    }
+}
