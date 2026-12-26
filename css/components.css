@@ -411,10 +411,19 @@
 /* Toasts                                                             */
 /* ------------------------------------------------------------------ */
 
+/* The stack is a [popover] (js/ui/toast.js) so it sits above modal dialogs in the top layer;
+   the overrides below undo the UA popover box styles (centred, bordered, Canvas background). */
 .ui-toast-stack {
     position: fixed;
-    right: var(--sp-5);
-    bottom: var(--sp-5);
+    inset: auto var(--sp-5) var(--sp-5) auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;

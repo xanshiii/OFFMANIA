@@ -2,7 +2,9 @@
 // Results screen: grades, histogram, export image and score recording.
 
 function endScreenKeyListener(e) {
+    if (UI.isInDialog(e.target) || UI.modals.anyOpen()) return;
     if (e.keyCode === 32) {
+        e.preventDefault(); // don't also "click" a focused results button
         songSelectFromResults();
     }
 }
@@ -50,7 +52,7 @@ function songSelectFromResults() {
 }
 
 function watchReplayFromResults() {
-    alert("Replay recording isn't implemented yet, so there's nothing to watch for this play.");
+    UI.toast("Replays aren't recorded yet, so there's nothing to watch for this play.");
 }
 
 function renderModsDisplay() {

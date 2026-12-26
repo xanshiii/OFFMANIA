@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/modals.css">
     <link rel="stylesheet" href="css/songselect.css">
+    <link rel="stylesheet" href="css/dialogs.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/gameplay.css">
     <link rel="stylesheet" href="css/results.css">
@@ -168,447 +169,474 @@
         </div>
     </template>
 
-    <!-- Dims the song select screen behind whichever modal (import/manual import/
-         settings) is currently open; see showSettings()/showImport()/etc. in js/menus.js. -->
+    <!-- Dims the song select screen behind any non-<dialog> modal (unused now that all modals are
+         native <dialog>s with their own ::backdrop; kept for UI.modals.useBackdrop compatibility). -->
     <div id="modalBackdrop" class="modalBackdrop" style="display: none;"></div>
 
-    <!-- Import (default): pick one or more whole .osz files, each imported as its own song -->
-    <div id="importDiv" class="modalCard" style="display: none;">
-        <div class="modalHeader">
-            <div class="modalTitleGroup">
-                <span class="modalIcon">&#127925;</span>
-                <div>
-                    <div class="modalTitle">Import Beatmaps</div>
-                    <div class="modalSubtitle">Add .osz beatmap files to your library</div>
+    <!-- Import: one dialog, two tabs. #importDiv = whole .osz files (each becomes its own song);
+         #manualImportDiv = loose .osu difficulties + one shared audio file. js/import.js, css/dialogs.css. -->
+    <dialog id="importDialog" class="ui-dialog ui-root dlg dlg--import" aria-labelledby="importTitle">
+        <div class="ui-dialog__header">
+            <span class="dlg-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </span>
+            <div class="dlg-head">
+                <div class="ui-dialog__title" id="importTitle">Import beatmaps</div>
+                <div class="ui-dialog__subtitle">Add songs to your library. Nothing leaves your computer.</div>
+            </div>
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" data-action="importClose" aria-label="Close" title="Close (Esc)">&times;</button>
+        </div>
+
+        <div class="dlg-tabs">
+            <div class="ui-segmented" role="group" aria-label="Import method">
+                <button type="button" class="ui-segmented__item" id="importTabOsz" data-action="importTab" data-arg="osz" aria-pressed="true">.osz files</button>
+                <button type="button" class="ui-segmented__item" id="importTabManual" data-action="importTab" data-arg="manual" aria-pressed="false">.osu + audio</button>
+            </div>
+        </div>
+
+        <div class="ui-dialog__body">
+            <div id="importDiv" class="dlg-panel">
+                <label class="dlg-drop" id="oszDropZone">
+                    <input type="file" id="uploadOszMulti" accept=".osz" multiple data-action-change="importFilesChanged" autofocus>
+                    <span class="dlg-drop__icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    </span>
+                    <span class="dlg-drop__text">Drop .osz files here</span>
+                    <span class="dlg-drop__hint">or click to browse &middot; several at once is fine</span>
+                </label>
+                <div class="dlg-files is-empty" id="oszFileSummary">No files selected</div>
+                <p class="ui-field__hint">Each .osz is saved as its own song, with all of its difficulties and audio.</p>
+            </div>
+
+            <div id="manualImportDiv" class="dlg-panel" hidden>
+                <div class="dlg-pair">
+                    <div class="ui-field">
+                        <span class="ui-field__label">Difficulties</span>
+                        <label class="dlg-drop dlg-drop--sm" id="osuDropZone">
+                            <input type="file" id="uploadOsuMulti" accept=".osu" multiple data-action-change="importFilesChanged">
+                            <span class="dlg-drop__text">.osu files</span>
+                            <span class="dlg-drop__hint">one or more for the same song</span>
+                        </label>
+                        <div class="dlg-files is-empty" id="osuFileSummary">No files selected</div>
+                    </div>
+                    <div class="ui-field">
+                        <span class="ui-field__label">Audio</span>
+                        <label class="dlg-drop dlg-drop--sm" id="audioDropZone">
+                            <input type="file" id="uploadAudioImport" accept="audio/*" data-action-change="importFilesChanged">
+                            <span class="dlg-drop__text">Audio file</span>
+                            <span class="dlg-drop__hint">shared by every difficulty</span>
+                        </label>
+                        <div class="dlg-files is-empty" id="audioFileSummary">No file selected</div>
+                    </div>
                 </div>
-            </div>
-            <button type="button" class="modalCloseBtn" onclick="cancelImport()" title="Close">&times;</button>
-        </div>
-
-        <div class="modalBody">
-            <div class="dropZone" id="oszDropZone">
-                <span class="dropZoneIcon">&#8593;</span>
-                <span class="dropZoneText">Click to choose .osz file(s)</span>
-                <span class="dropZoneHint">or drag and drop them here</span>
-                <input type="file" id="uploadOszMulti" accept=".osz" multiple oninput="updateFileSummary('uploadOszMulti','oszFileSummary')">
-            </div>
-            <div class="fileSummary empty" id="oszFileSummary">No files selected</div>
-            <p class="fieldHint">Select one or more .osz files. Each is saved as its own song, with all its difficulties and audio.</p>
-        </div>
-
-        <div class="modalFooter">
-            <input type="submit" value="Save to Library" onclick="importOszSave()">
-            <button type="button" class="linkBtn" onclick="showManualImport()">Advanced: import .osu + audio manually</button>
-        </div>
-    </div>
-
-    <!-- Import (advanced/original method): pick one or more .osu difficulties + a single shared audio file -->
-    <div id="manualImportDiv" class="modalCard" style="display: none;">
-        <div class="modalHeader">
-            <div class="modalTitleGroup">
-                <span class="modalIcon">&#127925;</span>
-                <div>
-                    <div class="modalTitle">Import Beatmaps (Advanced)</div>
-                    <div class="modalSubtitle">Import loose .osu difficulties with a shared audio file</div>
-                </div>
-            </div>
-            <button type="button" class="modalCloseBtn" onclick="cancelManualImport()" title="Close">&times;</button>
-        </div>
-
-        <div class="modalBody">
-            <button type="button" class="linkBtn" onclick="showImport()" style="margin-top:0;">&larr; Import .osz instead</button>
-
-            <div class="formField">
-                <label>Difficulties (.osu)</label>
-                <div class="dropZone" id="osuDropZone">
-                    <span class="dropZoneIcon">&#8593;</span>
-                    <span class="dropZoneText">Click to choose .osu file(s)</span>
-                    <span class="dropZoneHint">Select one or more difficulties for the same song</span>
-                    <input type="file" id="uploadOsuMulti" accept=".osu" multiple oninput="updateFileSummary('uploadOsuMulti','osuFileSummary')">
-                </div>
-                <div class="fileSummary empty" id="osuFileSummary">No files selected</div>
-            </div>
-
-            <div class="formField">
-                <label>Audio</label>
-                <div class="dropZone" id="audioDropZone">
-                    <span class="dropZoneIcon">&#8593;</span>
-                    <span class="dropZoneText">Click to choose an audio file</span>
-                    <span class="dropZoneHint">Shared by all selected difficulties</span>
-                    <input type="file" id="uploadAudioImport" accept="audio/*" oninput="updateFileSummary('uploadAudioImport','audioFileSummary')">
-                </div>
-                <div class="fileSummary empty" id="audioFileSummary">No file selected</div>
+                <p class="ui-field__hint">For difficulties that aren't packed in an .osz. They're saved together as one song.</p>
             </div>
         </div>
 
-        <div class="modalFooter">
-            <input type="submit" value="Save to Library" onclick="importSave()">
+        <div class="ui-dialog__footer">
+            <button type="button" class="ui-btn ui-btn--ghost" data-action="importClose">Cancel</button>
+            <button type="button" class="ui-btn ui-btn--primary" id="importSaveBtn" data-action="importSave" disabled>Import</button>
         </div>
-    </div>
+    </dialog>
 
     <!-- Settings menu (opened from the gear icon, top-left of Song Select) -->
-    <div id="settingsDiv" class="modalCard" style="display: none;">
-        <div class="modalHeader">
-            <div class="modalTitleGroup">
-                <span class="modalIcon">&#9881;</span>
-                <div>
-                    <div class="modalTitle">Settings</div>
-                    <div class="modalSubtitle">Display, gameplay and keybind preferences</div>
-                </div>
+    <dialog id="settingsDiv" class="ui-dialog ui-root dlg dlg--settings" aria-labelledby="settingsTitle">
+        <div class="ui-dialog__header">
+            <span class="dlg-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <div class="dlg-head">
+                <div class="ui-dialog__title" id="settingsTitle">Settings</div>
+                <div class="ui-dialog__subtitle">Gameplay, skin, keybinds and local data</div>
             </div>
-            <button type="button" class="modalCloseBtn" onclick="backToLibrary()" title="Close">&times;</button>
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" data-action="settingsClose" aria-label="Close" title="Close (Esc)">&times;</button>
         </div>
 
-        <div class="modalBody">
-            <div class="formSection">
-                <div class="formSectionTitle">Gameplay</div>
-                <div class="formGrid">
-                    <div class="formField">
-                        <label for="scrollDurationInput">Note Visible Time (ms)</label>
-                        <input type="text" id="scrollDurationInput" value="375">
-                    </div>
-                    <div class="formField">
-                        <label for="scrollModeInput">Scroll Mode</label>
-                        <select id="scrollModeInput" onchange="updateScrollModeFields()">
-                            <option value="sv" selected>Constant Speed</option>
-                            <option value="cmod">Constant / No-SV Mod</option>
-                        </select>
-                    </div>
-                    <div class="formField spanFull">
-                        <p class="fieldHint" id="scrollModeHint"></p>
-                    </div>
-                    <div class="formField">
-                        <label for="inputOffset">Audio Offset (ms)</label>
-                        <input type="text" id="inputOffset" value="4">
-                    </div>
-                    <div class="formField">
-                        <label>&nbsp;</label>
-                        <button type="button" class="secondaryBtn" onclick="openOffsetWizard()">Offset Wizard</button>
-                    </div>
-                    <div class="formField">
-                        <label for="inputScale">Zoom</label>
-                        <input type="text" id="inputScale" value="107">
-                    </div>
-                </div>
+        <div class="dlg-tabs">
+            <div class="ui-segmented" role="group" aria-label="Settings section">
+                <button type="button" class="ui-segmented__item" id="settingsTabBtnGameplay" data-action="settingsTab" data-arg="gameplay" aria-pressed="true">Gameplay</button>
+                <button type="button" class="ui-segmented__item" id="settingsTabBtnSkin" data-action="settingsTab" data-arg="skin" aria-pressed="false">Skin</button>
+                <button type="button" class="ui-segmented__item" id="settingsTabBtnKeybinds" data-action="settingsTab" data-arg="keybinds" aria-pressed="false">Keybinds</button>
+                <button type="button" class="ui-segmented__item" id="settingsTabBtnData" data-action="settingsTab" data-arg="data" aria-pressed="false">Data</button>
             </div>
+        </div>
 
-            <div class="formSection">
-                <div class="formSectionTitle">Skin</div>
-                <div class="formSubTitle">Playfield</div>
-                <div class="formGrid">
-                    <div class="formField">
-                        <label for="laneWidthInput">Note Width</label>
-                        <input type="text" id="laneWidthInput" value="150" onchange="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="noteShapeSelect">Note Shape</label>
-                        <select id="noteShapeSelect" onchange="onSkinChange()">
-                            <option value="circle">Circle</option>
-                            <option value="bar">Bar</option>
-                            <option value="arrow">Arrow</option>
-                        </select>
-                    </div>
-                    <div class="formField">
-                        <label for="receptorShapeSelect">Receptor Shape</label>
-                        <select id="receptorShapeSelect" onchange="onSkinChange()">
-                            <option value="circle">Circle</option>
-                            <option value="bar">Bar</option>
-                            <option value="arrow">Arrow</option>
-                        </select>
-                    </div>
-                    <div class="formField">
-                        <label for="hudFontSelect">HUD Font</label>
-                        <select id="hudFontSelect" onchange="onSkinChange()">
-                            <option value="Arial">Arial</option>
-                            <option value="Verdana">Verdana</option>
-                            <option value="Tahoma">Tahoma</option>
-                            <option value="Trebuchet MS">Trebuchet MS</option>
-                            <option value="Segoe UI">Segoe UI</option>
-                            <option value="Courier New">Courier New</option>
-                            <option value="Impact">Impact</option>
-                            <option value="Comic Sans MS">Comic Sans MS</option>
-                        </select>
-                    </div>
-                    <div class="formField">
-                        <label for="judgementBarOffsetInput">Judgement Bar Offset (px)</label>
-                        <input type="text" id="judgementBarOffsetInput" value="16" oninput="onSkinChange()">
-                    </div>
-                </div>
-
-                <div class="formSubTitle">Colors</div>
-                <div class="formGrid">
-                    <div class="formField">
-                        <label for="colorCombo">Combo</label>
-                        <input type="color" id="colorCombo" value="#eb4034" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="colorScore">Score</label>
-                        <input type="color" id="colorScore" value="#ffffff" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="colorAccuracy">Accuracy</label>
-                        <input type="color" id="colorAccuracy" value="#ffffff" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="colorProgressBar">Progress Bar</label>
-                        <input type="color" id="colorProgressBar" value="#66fcf1" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="colorLaser">Laser Glow</label>
-                        <input type="color" id="colorLaser" value="#7a029e" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label class="checkboxLabel"><input type="checkbox" id="overrideNoteColor0" onchange="onSkinChange()"> Lane 1 Tint</label>
-                        <input type="color" id="colorNote0" value="#ffffff" oninput="onSkinChange()" disabled>
-                    </div>
-                    <div class="formField">
-                        <label class="checkboxLabel"><input type="checkbox" id="overrideNoteColor1" onchange="onSkinChange()"> Lane 2 Tint</label>
-                        <input type="color" id="colorNote1" value="#ffffff" oninput="onSkinChange()" disabled>
-                    </div>
-                    <div class="formField">
-                        <label class="checkboxLabel"><input type="checkbox" id="overrideNoteColor2" onchange="onSkinChange()"> Lane 3 Tint</label>
-                        <input type="color" id="colorNote2" value="#ffffff" oninput="onSkinChange()" disabled>
-                    </div>
-                    <div class="formField">
-                        <label class="checkboxLabel"><input type="checkbox" id="overrideNoteColor3" onchange="onSkinChange()"> Lane 4 Tint</label>
-                        <input type="color" id="colorNote3" value="#ffffff" oninput="onSkinChange()" disabled>
-                        <p class="fieldHint">Unchecked: notes use the built-in skin colors. A tint is multiplied over them.</p>
-                    </div>
-                    <div class="formField">
-                        <label class="checkboxLabel"><input type="checkbox" id="overrideHitlightColor" onchange="onSkinChange()"> Hit Light Color</label>
-                        <input type="color" id="colorHitlight" value="#ff0000" oninput="onSkinChange()" disabled>
-                        <p class="fieldHint">Unchecked: hit lights match each judgement's color below.</p>
-                    </div>
-                </div>
-
-                <div class="formSubTitle">Judgement Text</div>
-                <div class="judgeRow" style="padding: 0 2px;">
-                    <span></span><span class="fieldHint">Text</span><span class="fieldHint" title="Fill color">Fill</span><span class="fieldHint" title="Outline color">Line</span>
-                </div>
-                <div class="judgeTable">
-                    <div class="judgeRow"><label for="judgeText0">Max</label><input type="text" id="judgeText0" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor0" oninput="onSkinChange()"><input type="color" id="judgeStroke0" oninput="onSkinChange()"></div>
-                    <div class="judgeRow"><label for="judgeText1">300</label><input type="text" id="judgeText1" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor1" oninput="onSkinChange()"><input type="color" id="judgeStroke1" oninput="onSkinChange()"></div>
-                    <div class="judgeRow"><label for="judgeText2">200</label><input type="text" id="judgeText2" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor2" oninput="onSkinChange()"><input type="color" id="judgeStroke2" oninput="onSkinChange()"></div>
-                    <div class="judgeRow"><label for="judgeText3">100</label><input type="text" id="judgeText3" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor3" oninput="onSkinChange()"><input type="color" id="judgeStroke3" oninput="onSkinChange()"></div>
-                    <div class="judgeRow"><label for="judgeText4">50</label><input type="text" id="judgeText4" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor4" oninput="onSkinChange()"><input type="color" id="judgeStroke4" oninput="onSkinChange()"></div>
-                    <div class="judgeRow"><label for="judgeText5">Miss (Tap)</label><input type="text" id="judgeText5" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor5" oninput="onSkinChange()"><input type="color" id="judgeStroke5" oninput="onSkinChange()"></div>
-                    <div class="judgeRow"><label for="judgeText6">Miss (Pass)</label><input type="text" id="judgeText6" maxlength="8" oninput="onSkinChange()"><input type="color" id="judgeColor6" oninput="onSkinChange()"><input type="color" id="judgeStroke6" oninput="onSkinChange()"></div>
-                </div>
-
-                <div class="formSubTitle">Stroke Outline</div>
-                <p class="fieldHint">Per-element text outline: color, thickness (px), and on/off.</p>
-                <div class="judgeTable">
-                    <div class="strokeRow">
-                        <label for="strokeComboColor">Combo</label>
-                        <input type="color" id="strokeComboColor" oninput="onSkinChange()">
-                        <input type="text" id="strokeComboWidth" maxlength="2" oninput="onSkinChange()">
-                        <input type="checkbox" id="strokeComboEnabled" title="Enable outline" onchange="onSkinChange()">
-                    </div>
-                    <div class="strokeRow">
-                        <label for="strokeScoreColor">Score</label>
-                        <input type="color" id="strokeScoreColor" oninput="onSkinChange()">
-                        <input type="text" id="strokeScoreWidth" maxlength="2" oninput="onSkinChange()">
-                        <input type="checkbox" id="strokeScoreEnabled" title="Enable outline" onchange="onSkinChange()">
-                    </div>
-                    <div class="strokeRow">
-                        <label for="strokeAccuracyColor">Accuracy</label>
-                        <input type="color" id="strokeAccuracyColor" oninput="onSkinChange()">
-                        <input type="text" id="strokeAccuracyWidth" maxlength="2" oninput="onSkinChange()">
-                        <input type="checkbox" id="strokeAccuracyEnabled" title="Enable outline" onchange="onSkinChange()">
-                    </div>
-                    <div class="strokeRow noColor">
-                        <label for="strokeJudgementWidth">Judgement</label>
-                        <input type="text" id="strokeJudgementWidth" maxlength="2" oninput="onSkinChange()">
-                        <input type="checkbox" id="strokeJudgementEnabled" title="Enable outline" onchange="onSkinChange()">
-                    </div>
-                </div>
-
-                <div class="formSubTitle">Fast / Slow Indicator</div>
-                <div class="formGrid">
-                    <div class="formField">
-                        <label for="fastText">Fast Text</label>
-                        <input type="text" id="fastText" maxlength="8" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="fastColor">Fast Color</label>
-                        <input type="color" id="fastColor" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="slowText">Slow Text</label>
-                        <input type="text" id="slowText" maxlength="8" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="slowColor">Slow Color</label>
-                        <input type="color" id="slowColor" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="fastStroke">Fast Outline</label>
-                        <input type="color" id="fastStroke" oninput="onSkinChange()">
-                    </div>
-                    <div class="formField">
-                        <label for="slowStroke">Slow Outline</label>
-                        <input type="color" id="slowStroke" oninput="onSkinChange()">
-                    </div>
-                </div>
-
-                <div class="formSubTitle">Show / Hide</div>
-                <div class="formGrid">
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleCombo" onchange="onSkinChange()"> Combo</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleScore" onchange="onSkinChange()"> Score</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleAccuracy" onchange="onSkinChange()"> Accuracy</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleProgressBar" onchange="onSkinChange()"> Progress Bar</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleJudgementText" onchange="onSkinChange()"> Judgement Text</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleJudgementBar" onchange="onSkinChange()"> Judgement Bar (UR)</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleHitlight" onchange="onSkinChange()"> Hit Lights</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleLaser" onchange="onSkinChange()"> Laser Glow</label>
-                    <label class="checkboxLabel"><input type="checkbox" id="toggleFastSlow" onchange="onSkinChange()"> Fast/Slow Indicator</label>
-                </div>
-
-                <button type="button" class="secondaryBtn" onclick="resetSkin()">Reset Skin to Defaults</button>
-
-                <div class="formSubTitle">Skin Library</div>
-                <div class="formGrid">
-                    <div class="formField">
-                        <label for="skinNameInput">Skin Name</label>
-                        <input type="text" id="skinNameInput" placeholder="My Skin">
-                    </div>
-                    <div class="formField">
-                        <label>&nbsp;</label>
-                        <button type="button" class="secondaryBtn" onclick="saveCurrentAsSkin()">Save Current as New Skin</button>
-                    </div>
-                    <div class="formField spanFull">
-                        <label for="skinLibrarySelect">Saved Skins</label>
-                        <select id="skinLibrarySelect"></select>
-                    </div>
-                    <div class="formField spanFull">
-                        <div class="keybindRow">
-                            <button type="button" class="secondaryBtn" onclick="applySelectedSkin()">Apply</button>
-                            <button type="button" class="secondaryBtn" onclick="exportSelectedSkin()">Export</button>
-                            <button type="button" class="dangerBtn" onclick="deleteSelectedSkin()">Delete</button>
-                            <button type="button" class="secondaryBtn" onclick="document.getElementById('skinImportFile').click()">Import</button>
-                            <input type="file" id="skinImportFile" accept=".json,application/json" style="display:none" onchange="importSkinFile(event)">
+        <div class="ui-dialog__body ui-scroll">
+            <!-- Gameplay tab -->
+            <div id="settingsTabGameplay" class="dlg-panel">
+                <div class="set-section">
+                    <div class="ui-section-title">Scroll &amp; Timing</div>
+                    <div class="set-grid">
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="scrollDurationInput">Note Visible Time (ms)</label>
+                            <input type="text" class="ui-input ui-tabular" id="scrollDurationInput" value="375">
                         </div>
-                        <p class="fieldHint">Export downloads the selected saved skin (or the active skin if none is saved yet) as a JSON file. Import adds a JSON skin file to your saved skins.</p>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="scrollModeInput">Scroll Mode</label>
+                            <select class="ui-select" id="scrollModeInput" onchange="updateScrollModeFields()">
+                                <option value="sv" selected>Constant Speed</option>
+                                <option value="cmod">Constant / No-SV Mod</option>
+                            </select>
+                        </div>
+                        <div class="ui-field set-span-full">
+                            <p class="ui-field__hint" id="scrollModeHint"></p>
+                        </div>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="inputOffset">Audio Offset (ms)</label>
+                            <input type="text" class="ui-input ui-tabular" id="inputOffset" value="4">
+                        </div>
+                        <div class="ui-field">
+                            <span class="ui-field__label">&nbsp;</span>
+                            <button type="button" class="ui-btn ui-btn--block" onclick="openOffsetWizard()">Offset Wizard</button>
+                        </div>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="inputScale">Zoom (%)</label>
+                            <input type="text" class="ui-input ui-tabular" id="inputScale" value="107">
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="formSection">
-                <div class="formSectionTitle">Keybinds</div>
-                <div class="formField">
-                    <label>Lanes</label>
-                    <div class="keybindRow" id="keybindsDiv">
-                        <button type="button" class="keybindBtn" id="bindBtn0" onclick="startRebind(0)"></button>
-                        <button type="button" class="keybindBtn" id="bindBtn1" onclick="startRebind(1)"></button>
-                        <button type="button" class="keybindBtn" id="bindBtn2" onclick="startRebind(2)"></button>
-                        <button type="button" class="keybindBtn" id="bindBtn3" onclick="startRebind(3)"></button>
+            <!-- Skin tab -->
+            <div id="settingsTabSkin" class="dlg-panel" hidden>
+                <div class="set-section">
+                    <div class="ui-section-title">Playfield</div>
+                    <div class="set-grid">
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="laneWidthInput">Note Width</label>
+                            <input type="text" class="ui-input ui-tabular" id="laneWidthInput" value="150" onchange="onSkinChange()">
+                        </div>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="judgementBarOffsetInput">Judgement Bar Offset (px)</label>
+                            <input type="text" class="ui-input ui-tabular" id="judgementBarOffsetInput" value="16" oninput="onSkinChange()">
+                        </div>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="noteShapeSelect">Note Shape</label>
+                            <select class="ui-select" id="noteShapeSelect" onchange="onSkinChange()">
+                                <option value="circle">Circle</option>
+                                <option value="bar">Bar</option>
+                                <option value="arrow">Arrow</option>
+                            </select>
+                        </div>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="receptorShapeSelect">Receptor Shape</label>
+                            <select class="ui-select" id="receptorShapeSelect" onchange="onSkinChange()">
+                                <option value="circle">Circle</option>
+                                <option value="bar">Bar</option>
+                                <option value="arrow">Arrow</option>
+                            </select>
+                        </div>
+                        <div class="ui-field set-span-full">
+                            <label class="ui-field__label" for="hudFontSelect">HUD Font</label>
+                            <select class="ui-select" id="hudFontSelect" onchange="onSkinChange()">
+                                <option value="Arial">Arial</option>
+                                <option value="Verdana">Verdana</option>
+                                <option value="Tahoma">Tahoma</option>
+                                <option value="Trebuchet MS">Trebuchet MS</option>
+                                <option value="Segoe UI">Segoe UI</option>
+                                <option value="Courier New">Courier New</option>
+                                <option value="Impact">Impact</option>
+                                <option value="Comic Sans MS">Comic Sans MS</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-                <div class="formField">
-                    <label>Pause</label>
-                    <div class="keybindRow" id="pauseKeybindDiv">
-                        <button type="button" class="keybindBtn" id="bindBtnPause" onclick="startRebindPause()"></button>
+
+                <div class="set-section">
+                    <div class="ui-section-title">Colors</div>
+                    <div class="set-grid">
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Combo</span>
+                            <input type="color" class="ui-swatch" id="colorCombo" value="#eb4034" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Score</span>
+                            <input type="color" class="ui-swatch" id="colorScore" value="#ffffff" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Accuracy</span>
+                            <input type="color" class="ui-swatch" id="colorAccuracy" value="#ffffff" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Progress Bar</span>
+                            <input type="color" class="ui-swatch" id="colorProgressBar" value="#66fcf1" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Laser Glow</span>
+                            <input type="color" class="ui-swatch" id="colorLaser" value="#7a029e" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <label class="ui-switch"><input type="checkbox" id="overrideHitlightColor" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Hit Light Color</span></label>
+                            <input type="color" class="ui-swatch" id="colorHitlight" value="#ff0000" oninput="onSkinChange()" disabled>
+                        </div>
+                        <div class="set-color-field">
+                            <label class="ui-switch"><input type="checkbox" id="overrideNoteColor0" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Lane 1 Tint</span></label>
+                            <input type="color" class="ui-swatch" id="colorNote0" value="#ffffff" oninput="onSkinChange()" disabled>
+                        </div>
+                        <div class="set-color-field">
+                            <label class="ui-switch"><input type="checkbox" id="overrideNoteColor1" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Lane 2 Tint</span></label>
+                            <input type="color" class="ui-swatch" id="colorNote1" value="#ffffff" oninput="onSkinChange()" disabled>
+                        </div>
+                        <div class="set-color-field">
+                            <label class="ui-switch"><input type="checkbox" id="overrideNoteColor2" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Lane 3 Tint</span></label>
+                            <input type="color" class="ui-swatch" id="colorNote2" value="#ffffff" oninput="onSkinChange()" disabled>
+                        </div>
+                        <div class="set-color-field">
+                            <label class="ui-switch"><input type="checkbox" id="overrideNoteColor3" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Lane 4 Tint</span></label>
+                            <input type="color" class="ui-swatch" id="colorNote3" value="#ffffff" oninput="onSkinChange()" disabled>
+                        </div>
+                        <p class="ui-field__hint set-span-full">Unchecked lane tints use the built-in skin colors. Unchecked hit light matches each judgement's color.</p>
+                    </div>
+                </div>
+
+                <div class="set-section">
+                    <div class="ui-section-title">Judgement Text</div>
+                    <div class="set-table">
+                        <div class="set-judge-row set-judge-row--head">
+                            <span></span><span>Text</span><span title="Fill color">Fill</span><span title="Outline color">Line</span>
+                        </div>
+                        <div class="set-judge-row"><label for="judgeText0">Max</label><input type="text" class="ui-input" id="judgeText0" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor0" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke0" oninput="onSkinChange()"></div>
+                        <div class="set-judge-row"><label for="judgeText1">300</label><input type="text" class="ui-input" id="judgeText1" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor1" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke1" oninput="onSkinChange()"></div>
+                        <div class="set-judge-row"><label for="judgeText2">200</label><input type="text" class="ui-input" id="judgeText2" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor2" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke2" oninput="onSkinChange()"></div>
+                        <div class="set-judge-row"><label for="judgeText3">100</label><input type="text" class="ui-input" id="judgeText3" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor3" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke3" oninput="onSkinChange()"></div>
+                        <div class="set-judge-row"><label for="judgeText4">50</label><input type="text" class="ui-input" id="judgeText4" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor4" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke4" oninput="onSkinChange()"></div>
+                        <div class="set-judge-row"><label for="judgeText5">Miss (Tap)</label><input type="text" class="ui-input" id="judgeText5" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor5" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke5" oninput="onSkinChange()"></div>
+                        <div class="set-judge-row"><label for="judgeText6">Miss (Pass)</label><input type="text" class="ui-input" id="judgeText6" maxlength="8" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeColor6" oninput="onSkinChange()"><input type="color" class="ui-swatch" id="judgeStroke6" oninput="onSkinChange()"></div>
+                    </div>
+                </div>
+
+                <div class="set-section">
+                    <div class="ui-section-title">Stroke Outline</div>
+                    <p class="ui-field__hint">Per-element text outline: color, thickness (px), and on/off.</p>
+                    <div class="set-table">
+                        <div class="set-stroke-row">
+                            <label for="strokeComboColor">Combo</label>
+                            <input type="color" class="ui-swatch" id="strokeComboColor" oninput="onSkinChange()">
+                            <input type="text" class="ui-input ui-tabular" id="strokeComboWidth" maxlength="2" oninput="onSkinChange()">
+                            <label class="ui-switch"><input type="checkbox" id="strokeComboEnabled" title="Enable outline" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Enabled</span></label>
+                        </div>
+                        <div class="set-stroke-row">
+                            <label for="strokeScoreColor">Score</label>
+                            <input type="color" class="ui-swatch" id="strokeScoreColor" oninput="onSkinChange()">
+                            <input type="text" class="ui-input ui-tabular" id="strokeScoreWidth" maxlength="2" oninput="onSkinChange()">
+                            <label class="ui-switch"><input type="checkbox" id="strokeScoreEnabled" title="Enable outline" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Enabled</span></label>
+                        </div>
+                        <div class="set-stroke-row">
+                            <label for="strokeAccuracyColor">Accuracy</label>
+                            <input type="color" class="ui-swatch" id="strokeAccuracyColor" oninput="onSkinChange()">
+                            <input type="text" class="ui-input ui-tabular" id="strokeAccuracyWidth" maxlength="2" oninput="onSkinChange()">
+                            <label class="ui-switch"><input type="checkbox" id="strokeAccuracyEnabled" title="Enable outline" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Enabled</span></label>
+                        </div>
+                        <div class="set-stroke-row set-stroke-row--nocolor">
+                            <label for="strokeJudgementWidth">Judgement</label>
+                            <span class="set-stroke-spacer" aria-hidden="true"></span>
+                            <input type="text" class="ui-input ui-tabular" id="strokeJudgementWidth" maxlength="2" oninput="onSkinChange()">
+                            <label class="ui-switch"><input type="checkbox" id="strokeJudgementEnabled" title="Enable outline" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Enabled</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="set-section">
+                    <div class="ui-section-title">Fast / Slow Indicator</div>
+                    <div class="set-grid set-grid--3">
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="fastText">Fast Text</label>
+                            <input type="text" class="ui-input" id="fastText" maxlength="8" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Fill</span>
+                            <input type="color" class="ui-swatch" id="fastColor" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Outline</span>
+                            <input type="color" class="ui-swatch" id="fastStroke" oninput="onSkinChange()">
+                        </div>
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="slowText">Slow Text</label>
+                            <input type="text" class="ui-input" id="slowText" maxlength="8" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Fill</span>
+                            <input type="color" class="ui-swatch" id="slowColor" oninput="onSkinChange()">
+                        </div>
+                        <div class="set-color-field">
+                            <span class="set-color-field__name">Outline</span>
+                            <input type="color" class="ui-swatch" id="slowStroke" oninput="onSkinChange()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="set-section">
+                    <div class="ui-section-title">Show / Hide</div>
+                    <div class="set-toggle-grid">
+                        <label class="ui-switch"><input type="checkbox" id="toggleCombo" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Combo</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleScore" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Score</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleAccuracy" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Accuracy</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleProgressBar" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Progress Bar</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleJudgementText" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Judgement Text</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleJudgementBar" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Judgement Bar</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleHitlight" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Hit Lights</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleLaser" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Laser Glow</span></label>
+                        <label class="ui-switch"><input type="checkbox" id="toggleFastSlow" onchange="onSkinChange()"><span class="ui-switch__track"></span><span>Fast / Slow</span></label>
+                    </div>
+                    <div>
+                        <button type="button" class="ui-btn ui-btn--sm" onclick="resetSkin()">Reset Skin to Defaults</button>
+                    </div>
+                </div>
+
+                <div class="set-section">
+                    <div class="ui-section-title">Skin Library</div>
+                    <div class="set-inline-action">
+                        <div class="ui-field">
+                            <label class="ui-field__label" for="skinNameInput">Skin Name</label>
+                            <input type="text" class="ui-input" id="skinNameInput" placeholder="My Skin">
+                        </div>
+                        <button type="button" class="ui-btn" onclick="saveCurrentAsSkin()">Save as New</button>
+                    </div>
+                    <div class="ui-field">
+                        <label class="ui-field__label" for="skinLibrarySelect">Saved Skins</label>
+                        <select class="ui-select" id="skinLibrarySelect"></select>
+                    </div>
+                    <div class="set-action-row">
+                        <button type="button" class="ui-btn ui-btn--primary" onclick="applySelectedSkin()">Apply</button>
+                        <button type="button" class="ui-btn" onclick="exportSelectedSkin()">Export JSON</button>
+                        <button type="button" class="ui-btn" onclick="document.getElementById('skinImportFile').click()">Import JSON</button>
+                        <button type="button" class="ui-btn ui-btn--danger" onclick="deleteSelectedSkin()">Delete</button>
+                        <input type="file" id="skinImportFile" accept=".json,application/json" style="display:none" onchange="importSkinFile(event)">
+                    </div>
+                    <p class="ui-field__hint">Export downloads the selected saved skin (or the active skin if none is saved yet). Import adds a JSON skin file to your saved skins.</p>
+                </div>
+            </div>
+
+            <!-- Keybinds tab -->
+            <div id="settingsTabKeybinds" class="dlg-panel" hidden>
+                <div class="set-section">
+                    <div class="ui-section-title">Lanes</div>
+                    <p class="ui-field__hint">Click a lane key, then press the key you want to bind. Binding advances to the next lane automatically.</p>
+                    <div class="set-keybind-row" id="keybindsDiv">
+                        <button type="button" class="set-keybind-btn" id="bindBtn0" onclick="startRebind(0)"></button>
+                        <button type="button" class="set-keybind-btn" id="bindBtn1" onclick="startRebind(1)"></button>
+                        <button type="button" class="set-keybind-btn" id="bindBtn2" onclick="startRebind(2)"></button>
+                        <button type="button" class="set-keybind-btn" id="bindBtn3" onclick="startRebind(3)"></button>
+                    </div>
+                </div>
+                <div class="set-section">
+                    <div class="ui-section-title">Pause</div>
+                    <p class="ui-field__hint">Key used to pause and resume during gameplay.</p>
+                    <div id="pauseKeybindDiv">
+                        <button type="button" class="set-keybind-btn set-keybind-btn--pause" id="bindBtnPause" onclick="startRebindPause()"></button>
                     </div>
                 </div>
             </div>
 
-            <div class="formSection">
-                <div class="formSectionTitle">Danger Zone</div>
-                <div class="dangerZone">
-                    <div class="dangerZoneTitle">Clear beatmap library</div>
-                    <div class="dangerZoneText">Permanently deletes every imported beatmap. This cannot be undone.</div>
-                    <button type="button" class="dangerBtn" id="clearBeatmapsBtn" onclick="confirmClearAllBeatmaps()">Clear All Beatmap Data</button>
-                </div>
-                <div class="dangerZone">
-                    <div class="dangerZoneTitle">Clear scores &amp; play history</div>
-                    <div class="dangerZoneText">Permanently deletes every locally saved score, grade and play history entry. This cannot be undone.</div>
-                    <button type="button" class="dangerBtn" id="clearScoresBtn" onclick="confirmClearAllScores()">Clear All Scores &amp; History</button>
+            <!-- Data tab -->
+            <div id="settingsTabData" class="dlg-panel" hidden>
+                <div class="set-section">
+                    <div class="ui-section-title">Danger Zone</div>
+                    <div class="set-danger-card">
+                        <div class="set-danger-card__info">
+                            <div class="set-danger-card__title">Clear beatmap library</div>
+                            <div class="set-danger-card__text">Permanently deletes every imported beatmap and its audio. Scores are kept. This cannot be undone.</div>
+                        </div>
+                        <button type="button" class="ui-btn ui-btn--danger" id="clearBeatmapsBtn" onclick="confirmClearAllBeatmaps()">Clear Beatmaps</button>
+                    </div>
+                    <div class="set-danger-card">
+                        <div class="set-danger-card__info">
+                            <div class="set-danger-card__title">Clear scores &amp; play history</div>
+                            <div class="set-danger-card__text">Permanently deletes every locally saved score, grade and play history entry. This cannot be undone.</div>
+                        </div>
+                        <button type="button" class="ui-btn ui-btn--danger" id="clearScoresBtn" onclick="confirmClearAllScores()">Clear Scores</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="modalFooter">
-            <button type="button" class="secondaryBtn" id="backToLibraryBtn" onclick="backToLibrary()">&larr; Back to Song Select</button>
+        <div class="ui-dialog__footer">
+            <button type="button" class="ui-btn ui-btn--primary" id="backToLibraryBtn" data-action="settingsClose">Done</button>
         </div>
-    </div>
+    </dialog>
 
     <!-- Offset Wizard: opened from Settings > Gameplay, returns to Settings when closed.
          Tap along to a metronome to measure the audio offset; see js/offsetWizard.js. -->
-    <div id="offsetWizardDiv" class="modalCard" style="display: none;">
-        <div class="modalHeader">
-            <div class="modalTitleGroup">
-                <span class="modalIcon">&#9201;</span>
-                <div>
-                    <div class="modalTitle">Offset Wizard</div>
-                    <div class="modalSubtitle">Tap along to a metronome to calibrate your audio offset</div>
-                </div>
+    <dialog id="offsetWizardDiv" class="ui-dialog ui-root dlg dlg--wizard" aria-labelledby="wizardTitle">
+        <div class="ui-dialog__header">
+            <span class="dlg-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>
+            </span>
+            <div class="dlg-head">
+                <div class="ui-dialog__title" id="wizardTitle">Offset wizard</div>
+                <div class="ui-dialog__subtitle">Tap along to a metronome to calibrate your audio offset</div>
             </div>
-            <button type="button" class="modalCloseBtn" onclick="closeOffsetWizard()" title="Close">&times;</button>
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" data-action="wizardClose" aria-label="Back to settings" title="Back to settings (Esc)">&times;</button>
         </div>
 
-        <div class="modalBody">
-            <p class="fieldHint">Press Start and listen to the first 4 clicks. Then tap any key, or the pad below, on every click until the bar fills up. Go by ear rather than by eye. Esc cancels.</p>
-            <p class="fieldHint">Current offset: <span id="wizardCurrentOffset">0 ms</span></p>
+        <div class="ui-dialog__body">
+            <ol class="wiz-steps">
+                <li>Press <b>Start</b> and listen to the first 4 clicks.</li>
+                <li>Tap any key, or the pad, on every click until the bar fills. Go by ear, not by eye.</li>
+                <li>Apply the suggested offset. <kbd class="ui-kbd">Esc</kbd> cancels a run.</li>
+            </ol>
 
-            <div id="wizardTapPad" class="wizardTapPad">
-                <div class="wizardStatus" id="wizardStatus">Press Start when you're ready</div>
-                <div class="wizardProgress"><div class="wizardProgressFill" id="wizardProgressFill"></div></div>
+            <div id="wizardTapPad" class="wiz-pad">
+                <div class="wiz-pad__status" id="wizardStatus">Press Start when you're ready</div>
+                <div class="wiz-progress"><div class="wiz-progress__fill" id="wizardProgressFill"></div></div>
+                <div class="wiz-pad__current">Current offset <span class="ui-tabular" id="wizardCurrentOffset">0 ms</span></div>
             </div>
 
-            <div class="wizardResult" id="wizardResult" style="display: none;">
-                <div class="wizardStrip">
-                    <div class="wizardStripCenter"></div>
+            <div class="wiz-result" id="wizardResult" style="display: none;">
+                <div class="wiz-strip">
+                    <div class="wiz-strip__center"></div>
                     <div id="wizardStripTicks"></div>
-                    <div class="wizardStripMean" id="wizardStripMean"></div>
+                    <div class="wiz-strip__mean" id="wizardStripMean"></div>
                 </div>
-                <div class="wizardStripLabels"><span>Early</span><span>Late</span></div>
-                <div class="wizardStats">
-                    <div class="wizardStat">
-                        <div class="wizardStatLabel">Average Tap</div>
-                        <div class="wizardStatValue" id="wizardMeanText">--</div>
+                <div class="wiz-strip__labels"><span>Early</span><span>On the beat</span><span>Late</span></div>
+                <div class="wiz-stats">
+                    <div class="wiz-stat">
+                        <div class="wiz-stat__label">Average tap</div>
+                        <div class="wiz-stat__value ui-tabular" id="wizardMeanText">--</div>
                     </div>
-                    <div class="wizardStat">
-                        <div class="wizardStatLabel">Spread</div>
-                        <div class="wizardStatValue" id="wizardSpreadText">--</div>
+                    <div class="wiz-stat">
+                        <div class="wiz-stat__label">Spread</div>
+                        <div class="wiz-stat__value ui-tabular" id="wizardSpreadText">--</div>
                     </div>
-                    <div class="wizardStat">
-                        <div class="wizardStatLabel">Suggested Offset</div>
-                        <div class="wizardStatValue highlight" id="wizardSuggestedText">--</div>
+                    <div class="wiz-stat wiz-stat--accent">
+                        <div class="wiz-stat__label">Suggested offset</div>
+                        <div class="wiz-stat__value ui-tabular" id="wizardSuggestedText">--</div>
                     </div>
                 </div>
-                <p class="fieldHint" id="wizardResultHint"></p>
+                <p class="ui-field__hint" id="wizardResultHint"></p>
             </div>
         </div>
 
-        <div class="modalFooter">
-            <button type="button" class="primaryBtn" id="wizardApplyBtn" onclick="applyOffsetWizard()" disabled>Apply Offset</button>
-            <button type="button" class="secondaryBtn" id="wizardStartBtn" onclick="startOffsetWizardRun()">Start</button>
+        <div class="ui-dialog__footer">
+            <button type="button" class="ui-btn" id="wizardStartBtn" data-action="wizardStart" autofocus>Start</button>
+            <button type="button" class="ui-btn ui-btn--primary" id="wizardApplyBtn" data-action="wizardApply" disabled>Apply offset</button>
         </div>
-    </div>
+    </dialog>
 
-    <!-- Pause Menu: shown mid-gameplay via the configurable pause key (default Esc). -->
-    <div id="pauseMenuDiv" class="modalCard pauseMenuCard" style="display: none;">
-        <div class="modalHeader">
-            <div class="modalTitleGroup">
-                <span class="modalIcon">&#10074;&#10074;</span>
-                <div>
-                    <div class="modalTitle">Paused</div>
-                    <div class="modalSubtitle">Take a breather</div>
-                </div>
-            </div>
+    <!-- Pause menu: opened mid-gameplay by the configurable pause key (default Esc). The dialog itself
+         takes focus (tabindex=-1) so lane keys like Space can't press a button; Up/Down pick one. -->
+    <dialog id="pauseMenuDiv" class="ui-root pause" tabindex="-1" aria-labelledby="pauseTitle">
+        <div class="pause__title" id="pauseTitle">Paused</div>
+        <div class="pause__song ui-truncate" id="pauseSongText"></div>
+        <div class="pause__buttons">
+            <button type="button" class="pause__btn pause__btn--continue" data-action="pauseContinue">
+                <span class="pause__label">Continue</span><kbd class="ui-kbd" id="pauseKeyHint">Esc</kbd>
+            </button>
+            <button type="button" class="pause__btn pause__btn--retry" data-action="pauseRetry">
+                <span class="pause__label">Retry</span>
+            </button>
+            <button type="button" class="pause__btn pause__btn--quit" data-action="pauseQuit">
+                <span class="pause__label">Quit to Song Select</span>
+            </button>
         </div>
-
-        <div class="modalBody">
-            <button type="button" class="primaryBtn pauseMenuBtn" onclick="resumeGameplay()">Continue</button>
-            <button type="button" class="secondaryBtn pauseMenuBtn" onclick="restartMap()">Restart Map</button>
-            <button type="button" class="dangerBtn pauseMenuBtn" onclick="quitToSongSelect()">Back to Song Select</button>
-        </div>
-    </div>
+        <div class="pause__hint"><kbd class="ui-kbd">&uarr;</kbd><kbd class="ui-kbd">&darr;</kbd> choose &middot; <kbd class="ui-kbd">Enter</kbd> confirm</div>
+    </dialog>
 
     <!-- Results screen (end screen): shown by EndingScene()/renderResultsScreen() in js/results.js
          once the current song finishes. Lives above the gameplay canvases so it fully replaces
          them until Retry/Song Select navigates away. -->
-    <div id="resultsDiv">
+    <div id="resultsDiv" class="ui-root">
         <div class="resultsCard">
             <div class="resultsBeatmapHeader">
                 <h1 id="resultsSongTitle">Song Title</h1>
@@ -625,18 +653,18 @@
                 <div class="resultsStatsGrid">
                     <div class="resultsStat">
                         <div class="resultsStatLabel">Score</div>
-                        <div class="resultsStatValue" id="resultsScoreValue">0</div>
-                        <div class="resultsStatSub" id="resultsScoreMax">/ 1,000,000</div>
+                        <div class="resultsStatValue ui-tabular" id="resultsScoreValue">0</div>
+                        <div class="resultsStatSub ui-tabular" id="resultsScoreMax">/ 1,000,000</div>
                     </div>
                     <div class="resultsStat">
                         <div class="resultsStatLabel">Accuracy</div>
-                        <div class="resultsStatValue" id="resultsAccuracyValue">0.00%</div>
-                        <div class="resultsStatSub" id="resultsModMultiplier">Mod Multiplier: &times;1.00</div>
+                        <div class="resultsStatValue ui-tabular" id="resultsAccuracyValue">0.00%</div>
+                        <div class="resultsStatSub ui-tabular" id="resultsModMultiplier">Mod Multiplier: &times;1.00</div>
                     </div>
                     <div class="resultsStat">
                         <div class="resultsStatLabel">Max Combo</div>
-                        <div class="resultsStatValue" id="resultsComboValue">0x</div>
-                        <div class="resultsStatSub" id="resultsComboMax">/ 0x</div>
+                        <div class="resultsStatValue ui-tabular" id="resultsComboValue">0x</div>
+                        <div class="resultsStatSub ui-tabular" id="resultsComboMax">/ 0x</div>
                     </div>
                 </div>
             </div>
@@ -644,29 +672,29 @@
             <div class="resultsSection">
                 <div class="resultsSectionTitle">Hit Judgement Breakdown</div>
                 <div class="judgementGrid">
-                    <div class="judgementCell">
-                        <div class="judgementLabel" style="color:#66fcf1;">MAX</div>
-                        <div class="judgementCount" id="resultsJudgeMax">0</div>
+                    <div class="judgementCell" style="--j-color: var(--judge-max);">
+                        <div class="judgementLabel">MAX</div>
+                        <div class="judgementCount ui-tabular" id="resultsJudgeMax">0</div>
                     </div>
-                    <div class="judgementCell">
-                        <div class="judgementLabel" style="color:#4ade80;">300</div>
-                        <div class="judgementCount" id="resultsJudge300">0</div>
+                    <div class="judgementCell" style="--j-color: var(--judge-300);">
+                        <div class="judgementLabel">300</div>
+                        <div class="judgementCount ui-tabular" id="resultsJudge300">0</div>
                     </div>
-                    <div class="judgementCell">
-                        <div class="judgementLabel" style="color:#60a5fa;">200</div>
-                        <div class="judgementCount" id="resultsJudge200">0</div>
+                    <div class="judgementCell" style="--j-color: var(--judge-200);">
+                        <div class="judgementLabel">200</div>
+                        <div class="judgementCount ui-tabular" id="resultsJudge200">0</div>
                     </div>
-                    <div class="judgementCell">
-                        <div class="judgementLabel" style="color:#fbbf24;">100</div>
-                        <div class="judgementCount" id="resultsJudge100">0</div>
+                    <div class="judgementCell" style="--j-color: var(--judge-100);">
+                        <div class="judgementLabel">100</div>
+                        <div class="judgementCount ui-tabular" id="resultsJudge100">0</div>
                     </div>
-                    <div class="judgementCell">
-                        <div class="judgementLabel" style="color:#f97316;">50</div>
-                        <div class="judgementCount" id="resultsJudge50">0</div>
+                    <div class="judgementCell" style="--j-color: var(--judge-50);">
+                        <div class="judgementLabel">50</div>
+                        <div class="judgementCount ui-tabular" id="resultsJudge50">0</div>
                     </div>
-                    <div class="judgementCell">
-                        <div class="judgementLabel" style="color:#ff5c5c;">MISS</div>
-                        <div class="judgementCount" id="resultsJudgeMiss">0</div>
+                    <div class="judgementCell" style="--j-color: var(--judge-miss);">
+                        <div class="judgementLabel">MISS</div>
+                        <div class="judgementCount ui-tabular" id="resultsJudgeMiss">0</div>
                     </div>
                 </div>
             </div>
@@ -674,25 +702,25 @@
             <div class="resultsSection">
                 <div class="resultsSectionTitle">Play Metrics &amp; Analytics</div>
                 <div class="analyticsRow">
-                    <div class="analyticsCol" style="flex-basis:120px;">
-                        <div class="urReadout" id="resultsUR">0.00</div>
+                    <div class="analyticsCol analyticsCol--ur">
+                        <div class="urReadout ui-tabular" id="resultsUR">0.00</div>
                         <div class="urReadoutLabel">Unstable Rate (UR)</div>
                     </div>
-                    <div class="analyticsCol" style="flex:2 1 320px;">
+                    <div class="analyticsCol analyticsCol--hist">
                         <canvas id="resultsHistogramCanvas" width="480" height="90"></canvas>
                     </div>
-                    <div class="analyticsCol" style="flex-basis:160px;">
-                        <div class="resultsStatLabel" style="margin-bottom:6px;">Active Mods</div>
+                    <div class="analyticsCol analyticsCol--mods">
+                        <div class="resultsStatLabel">Active Mods</div>
                         <div class="modsRow" id="resultsModsRow"></div>
                     </div>
                 </div>
             </div>
 
             <div class="resultsActions">
-                <button type="button" class="primaryBtn" onclick="retryFromResults()">&#8635; Retry</button>
-                <button type="button" class="secondaryBtn" onclick="watchReplayFromResults()">&#9654; Replay</button>
-                <button type="button" class="secondaryBtn" onclick="songSelectFromResults()">&#9776; Song Select</button>
-                <button type="button" class="secondaryBtn" onclick="exportResultsImage()">&#8681; Export</button>
+                <button type="button" class="ui-btn ui-btn--primary ui-btn--lg" onclick="retryFromResults()">&#8635; Retry</button>
+                <button type="button" class="ui-btn ui-btn--lg" onclick="watchReplayFromResults()">&#9654; Replay</button>
+                <button type="button" class="ui-btn ui-btn--lg" onclick="songSelectFromResults()">&#9776; Song Select</button>
+                <button type="button" class="ui-btn ui-btn--lg" onclick="exportResultsImage()">&#8681; Export</button>
             </div>
         </div>
     </div>

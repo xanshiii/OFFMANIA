@@ -16,17 +16,50 @@ window.UI = window.UI || {};
     var DEFAULT_DURATION = { info: 4000, success: 3500, warning: 6000, error: 8000 };
     var stackEl = null;
 
+    // The stack is a manual popover so it lives in the top layer: modal <dialog>s are in the top
+    // layer too, and a plain fixed element would render underneath them (and be inert).
+    var hasPopover = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
+
     function getStack() {
         if (stackEl && stackEl.isConnected) return stackEl;
-        stackEl = UI.el("div", { class: "ui-toast-stack ui-root", role: "region", "aria-label": "Notifications" });
+        stackEl = UI.el("div", {
+            class: "ui-toast-stack ui-root",
+            role: "region",
+            "aria-label": "Notifications",
+            popover: hasPopover ? "manual" : null
+        });
         document.body.appendChild(stackEl);
         return stackEl;
+    }
+
+    function isShown(el) {
+        try { return el.matches(":popover-open"); } catch (e) { return true; }
+    }
+
+    // Top-layer order is "last shown on top". Re-show the stack when a modal dialog may have been
+    // opened after it, so new toasts never end up behind a dialog.
+    function raiseStack(stack) {
+        if (!hasPopover) return;
+        var shown = isShown(stack);
+        if (shown && !document.querySelector("dialog:modal")) return;
+        try {
+            if (shown) stack.hidePopover();
+            stack.showPopover();
+        } catch (e) { /* not connected / unsupported: stays a fixed element */ }
     }
 
     function dismissToast(node) {
         if (!node || node.classList.contains("is-leaving")) return;
         node.classList.add("is-leaving");
-        var done = function () { if (node.parentNode) node.parentNode.removeChild(node); };
+        var done = function () {
+            var stack = node.parentNode;
+            if (!stack) return;
+            stack.removeChild(node);
+            // Hide the empty stack, so the next toast shows it fresh on top of the top layer.
+            if (hasPopover && !stack.children.length && isShown(stack)) {
+                try { stack.hidePopover(); } catch (e) { }
+            }
+        };
         node.addEventListener("animationend", done, { once: true });
         setTimeout(done, 400); // fallback if animations are disabled
     }
@@ -49,7 +82,9 @@ window.UI = window.UI || {};
                 on: { click: function () { dismissToast(node); } }
             })
         ]);
-        getStack().appendChild(node);
+        var stack = getStack();
+        stack.appendChild(node);
+        raiseStack(stack);
 
         if (duration > 0) {
             var timer = setTimeout(function () { dismissToast(node); }, duration);
@@ -115,15 +150,21 @@ window.UI = window.UI || {};
 
             confirmBtn.addEventListener("click", function () { finish(true); });
             cancelBtn.addEventListener("click", function () { finish(false); });
+            // Esc cancels. Handled on keydown so the browser's close request (whose "cancel" event
+            // isn't always cancelable) never runs; "cancel"/"close" stay as fallbacks.
+            dialog.addEventListener("keydown", function (e) {
+                if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); finish(false); }
+            });
             dialog.addEventListener("cancel", function (e) { e.preventDefault(); finish(false); });
+            dialog.addEventListener("close", function () { finish(false); });
             // Backdrop click cancels.
             dialog.addEventListener("click", function (e) {
                 if (e.target !== dialog) return;
                 var r = dialog.getBoundingClientRect();
                 if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) finish(false);
             });
-            // Note: the game's key handlers are window capture-phase listeners, so they see keys
-            // before this dialog does. They should bail out when UI.isInDialog(e.target) is true.
+            // The game's key handlers are window capture-phase listeners, so they see keys before
+            // this dialog does; they bail out when UI.isInDialog(e.target) is true.
 
             if (phraseInput) {
                 phraseInput.addEventListener("input", function () {

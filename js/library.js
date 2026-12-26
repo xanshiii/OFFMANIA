@@ -698,7 +698,7 @@ UI.actions.register({
 
 // Keyboard shortcuts, active only on the song select screen with no modal open.
 function onSongSelectKeydown(e) {
-    if (!UI.screens.is("songSelect") || UI.modals.anyOpen() || UI.isInDialog(e.target)) return;
+    if (e.defaultPrevented || !UI.screens.is("songSelect") || UI.modals.anyOpen() || UI.isInDialog(e.target)) return;
     if (e.altKey || e.metaKey) return;
     var search = UI.$("librarySearch");
     var inSearch = e.target === search;
@@ -754,7 +754,7 @@ async function selectDifficulty(setId, diffIndex) {
     try {
         setBeatmapFromText(diff.osuText);
     } catch (err) {
-        alert("Error parsing beatmap: " + err.message);
+        UI.toast("Couldn't read this beatmap: " + err.message, { type: "error" });
         console.error(err);
         return;
     }
@@ -770,14 +770,14 @@ async function selectDifficulty(setId, diffIndex) {
 
     var audioBlob = diff.audioBlob || set.audioBlob;
     if (!audioBlob) {
-        alert("Error: no audio found for this difficulty.");
+        UI.toast("This difficulty has no audio. Try importing the beatmap again.", { type: "error" });
         return;
     }
 
     try {
         await audio1.load(audioBlob);
     } catch (err) {
-        alert("Error decoding audio: " + err.message);
+        UI.toast("Couldn't decode the audio: " + err.message, { type: "error" });
         console.error(err);
         return;
     }
@@ -785,7 +785,7 @@ async function selectDifficulty(setId, diffIndex) {
     try {
         await pixiReady;
     } catch (err) {
-        alert("Error: the WebGL renderer could not be started: " + err.message);
+        UI.toast("The WebGL renderer couldn't start: " + err.message, { type: "error", duration: 0 });
         return;
     }
 

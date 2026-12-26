@@ -2,47 +2,41 @@
 // Gameplay settings: applying, saving/loading, and danger-zone data clearing.
 
 function confirmClearAllScores() {
-    var CONFIRM_PHRASE = "deletescoresplsmommy";
-    var typed = prompt(
-        "This will permanently delete ALL local scores, grades and play history.\n" +
-        "Type \"" + CONFIRM_PHRASE + "\" to confirm:"
-    );
-    if (typed === null) return; 
-    if (typed !== CONFIRM_PHRASE) {
-        alert("Confirmation text didn't match. Nothing was deleted.");
-        return;
-    }
-    clearAllScores().then(function () {
-        BestScoreCache = {};
-        refreshLibrary();
-        if (HighlightedSetId != null) {
-            var set = LibrarySets.find(function (s) { return String(s.id) === HighlightedSetId; });
-            if (set) renderLocalLeaderboard(set);
-        }
-        alert("All local scores and play history have been cleared.");
-    }).catch(function (err) {
-        console.error("Failed to clear scores:", err);
-        alert("Failed to clear score data. See console for details.");
+    UI.confirm({
+        title: "Clear all scores?",
+        message: "This permanently deletes every local score, grade and play history entry. It can't be undone.",
+        confirmText: "Clear scores",
+        danger: true,
+        requirePhrase: "deletescoresplsmommy"
+    }).then(function (ok) {
+        if (!ok) return;
+        clearAllScores().then(function () {
+            BestScoreCache = {};
+            refreshLibrary(); // redraws best grades and the leaderboard
+            UI.toast("All local scores and play history have been cleared.", { type: "success" });
+        }).catch(function (err) {
+            console.error("Failed to clear scores:", err);
+            UI.toast("Couldn't clear score data. See console for details.", { type: "error" });
+        });
     });
 }
 
 function confirmClearAllBeatmaps() {
-    var CONFIRM_PHRASE = "deletemapsplsmommy";
-    var typed = prompt(
-        "This will permanently delete ALL imported beatmaps.\n" +
-        "Type \"" + CONFIRM_PHRASE + "\" to confirm:"
-    );
-    if (typed === null) return; 
-    if (typed !== CONFIRM_PHRASE) {
-        alert("Confirmation text didn't match. Nothing was deleted.");
-        return;
-    }
-    clearAllBeatmapSets().then(function () {
-        refreshLibrary();
-        alert("All beatmap data has been cleared.");
-    }).catch(function (err) {
-        console.error("Failed to clear beatmap library:", err);
-        alert("Failed to clear beatmap data. See console for details.");
+    UI.confirm({
+        title: "Clear the beatmap library?",
+        message: "This permanently deletes every imported beatmap and its audio. Scores are kept. It can't be undone.",
+        confirmText: "Clear library",
+        danger: true,
+        requirePhrase: "deletemapsplsmommy"
+    }).then(function (ok) {
+        if (!ok) return;
+        clearAllBeatmapSets().then(function () {
+            refreshLibrary();
+            UI.toast("All beatmap data has been cleared.", { type: "success" });
+        }).catch(function (err) {
+            console.error("Failed to clear beatmap library:", err);
+            UI.toast("Couldn't clear beatmap data. See console for details.", { type: "error" });
+        });
     });
 }
 

@@ -65,6 +65,8 @@ function startRebindPause() {
 }
 
 function captureRebind(e) {
+    // A confirm prompt opened while listening (e.g. Delete skin) keeps its own keys.
+    if (UI.isInDialog(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
     if (rebindIndex === -1) return;

@@ -105,29 +105,47 @@ window.UI = window.UI || {};
         if (i !== -1) stack.splice(i, 1);
     }
 
-    // A native <dialog> can be closed directly (el.close(), form[method=dialog]); its "close"
-    // event fires asynchronously, so queries reconcile against el.open to never report stale state.
-    function prune() {
-        var changed = [];
-        for (var i = stack.length - 1; i >= 0; i--) {
-            var def = modalDefs[stack[i]];
-            if (!def.native) continue;
-            var el = resolve(def.ref);
-            if (!el || !el.open) { changed.push(stack[i]); stack.splice(i, 1); }
+    // A native <dialog> that closed without going through UI.modals.close(): the browser closed it
+    // (a close request whose "cancel" event wasn't cancelable, which happens after repeated Esc
+    // presses because Esc doesn't count as user activation), or code called el.close() directly.
+    // Treat it as a dismissal so onDismiss side effects still run (e.g. the pause menu resuming the
+    // game). If onDismiss keeps the modal (a calibration run in progress), show the dialog again.
+    function handleExternalClose(def, el) {
+        if (def.closing || stack.indexOf(def.name) === -1 || !el || el.open) return;
+        def.closing = true;
+        try {
+            if (def.onDismiss) def.onDismiss();
+        } finally {
+            def.closing = false;
         }
-        if (changed.length) {
-            syncBackdrop();
-            for (var j = 0; j < changed.length; j++) {
-                emit("ui:modalchange", { name: changed[j], open: false, stack: stack.slice() });
-            }
+        if (stack.indexOf(def.name) === -1) return; // onDismiss closed it (and emitted)
+        if (def.onDismiss) {
+            if (!el.open && el.isConnected) { if (def.modal) el.showModal(); else el.show(); }
+            return;
+        }
+        removeFromStack(def.name);
+        syncBackdrop();
+        emit("ui:modalchange", { name: def.name, open: false, stack: stack.slice() });
+    }
+
+    // The "close" event fires asynchronously, so queries reconcile against el.open to never
+    // report stale state.
+    function prune() {
+        var names = stack.slice();
+        for (var i = names.length - 1; i >= 0; i--) {
+            var def = modalDefs[names[i]];
+            if (!def || !def.native) continue;
+            var el = resolve(def.ref);
+            if (!el || !el.open) handleExternalClose(def, el);
         }
     }
 
     function wireDialog(def, el) {
         if (def.wired) return;
         def.wired = true;
-        // Esc on a native dialog: route through onDismiss instead of closing directly,
-        // so modal-specific rules (e.g. "don't cancel a wizard run") still apply.
+        el.setAttribute("data-ui-modal", def.name); // lets the Esc handler tell managed dialogs from UI.confirm()
+        // Close requests that bypass our Esc handler (e.g. a mobile back gesture): route through
+        // onDismiss instead of closing directly, so modal-specific rules still apply.
         el.addEventListener("cancel", function (e) {
             e.preventDefault();
             UI.modals.dismiss(def.name);
@@ -140,14 +158,26 @@ window.UI = window.UI || {};
             var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
             if (!inside) UI.modals.dismiss(def.name);
         });
-        // Keep state right if something calls el.close() directly or a form[method=dialog] submits.
-        el.addEventListener("close", function () {
-            if (stack.indexOf(def.name) === -1) return;
-            removeFromStack(def.name);
-            syncBackdrop();
-            emit("ui:modalchange", { name: def.name, open: false, stack: stack.slice() });
-        });
+        el.addEventListener("close", function () { handleExternalClose(def, el); });
     }
+
+    // Esc dismisses the topmost modal (settings saves, pause resumes, a wizard run is protected by
+    // its onDismiss). Bubble phase on document, so the game's window capture-phase handlers see the
+    // key first and can claim it with preventDefault(): the pause key (often Esc) opening the pause
+    // menu, a wizard run cancelling, a keybind being captured.
+    // preventDefault() here also stops the browser's own close request for native dialogs.
+    document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+        prune();
+        if (!stack.length) return;
+        // A dialog UI.modals doesn't manage (UI.confirm) is open on top: it handles its own Esc.
+        var open = document.querySelectorAll("dialog[open]");
+        for (var i = 0; i < open.length; i++) {
+            if (!open[i].hasAttribute("data-ui-modal")) return;
+        }
+        e.preventDefault();
+        UI.modals.dismissTop();
+    });
 
     UI.modals = {
         // Element used as the dimming layer for non-<dialog> modals. Clicking it dismisses the top modal.

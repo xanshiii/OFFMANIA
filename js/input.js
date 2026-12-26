@@ -149,9 +149,16 @@ function processTouchend(e){
 }
 
 function processKeydown(e) {
+    // Keys aimed at a dialog (e.g. a confirm prompt) aren't gameplay input. The pause menu is the
+    // exception: its own key has to reach togglePauseMenu() to resume.
+    if (UI.isInDialog(e.target) && !e.target.closest("#pauseMenuDiv")) return;
     var keys = e.keyCode,Key=0,Finded=false;
     if(null != audio1&&(!audio1.ended)&&time>0) {
         if(keys===pauseKey){
+            // Claim the key: otherwise the generic Esc handler (js/ui/screens.js) would dismiss the
+            // pause menu this same press just opened, and Esc's default would close the <dialog>.
+            e.preventDefault();
+            if (e.repeat) return;
             togglePauseMenu();
         }
     }

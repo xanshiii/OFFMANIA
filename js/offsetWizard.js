@@ -96,7 +96,14 @@ function applyOffsetWizard() {
     if (input) input.value = String(wizardResultOffset);
     saveGameplaySettings();
     closeOffsetWizard();
+    UI.toast("Audio offset set to " + formatSignedMs(wizardResultOffset), { type: "success" });
 }
+
+UI.actions.register({
+    wizardStart: function () { startOffsetWizardRun(); },
+    wizardApply: function () { applyOffsetWizard(); },
+    wizardClose: function () { closeOffsetWizard(); }
+});
 
 function currentOffsetSetting() {
     var input = document.getElementById("inputOffset");
@@ -139,6 +146,7 @@ function startOffsetWizardRun() {
     wizardTaps = {};
     wizardTapCount = 0;
     wizardRunning = true;
+    document.getElementById("wizardTapPad").classList.add("is-running");
     document.getElementById("wizardStartBtn").textContent = "Restart";
     window.addEventListener("keydown", wizardKeydown, true);
     // Called from the Start button's click, so resuming a suspended AudioContext is allowed here.
@@ -160,6 +168,8 @@ function startOffsetWizardRun() {
 function stopOffsetWizardRun() {
     wizardRunning = false;
     wizardRunId++;
+    var pad = document.getElementById("wizardTapPad");
+    if (pad) pad.classList.remove("is-running");
     window.removeEventListener("keydown", wizardKeydown, true);
     if (wizardAudio) wizardAudio.pause();
 }
@@ -178,6 +188,8 @@ function updateWizardRunStatus() {
 }
 
 function wizardKeydown(e) {
+    // The wizard is itself a <dialog>; only keys aimed at some other dialog are left alone.
+    if (UI.isInDialog(e.target) && !e.target.closest("#offsetWizardDiv")) return;
     if (e.keyCode === 27) {
         e.preventDefault();
         e.stopPropagation();
@@ -208,9 +220,9 @@ function wizardRecordTap(e) {
 
 function flashWizardPad() {
     var pad = document.getElementById("wizardTapPad");
-    pad.classList.remove("tapped");
+    pad.classList.remove("is-tapped");
     void pad.offsetWidth; // restart the CSS animation
-    pad.classList.add("tapped");
+    pad.classList.add("is-tapped");
 }
 
 // Mean and standard deviation of the tap errors after dropping the most extreme taps
@@ -256,7 +268,7 @@ function renderWizardResult(errors, stats) {
     ticks.innerHTML = "";
     errors.forEach(function (err) {
         var tick = document.createElement("span");
-        tick.className = "wizardStripTick";
+        tick.className = "wiz-strip__tick";
         tick.style.left = stripPercent(err) + "%";
         ticks.appendChild(tick);
     });

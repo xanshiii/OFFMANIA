@@ -47,22 +47,61 @@ function callBeatmapWorker(type, payload) {
     });
 }
 
+var importInProgress = false;
+
+function filesOf(inputId) {
+    var input = document.getElementById(inputId);
+    return input && input.files ? Array.prototype.slice.call(input.files) : [];
+}
+
+function isManualImportTab() {
+    return !UI.$("manualImportDiv").hidden;
+}
+
+// The Import button is only enabled once the visible tab has everything it needs.
+function updateImportValidity() {
+    var btn = UI.$("importSaveBtn");
+    if (!btn || importInProgress) return;
+    btn.disabled = isManualImportTab()
+        ? !(filesOf("uploadOsuMulti").length && filesOf("uploadAudioImport").length)
+        : !filesOf("uploadOszMulti").length;
+}
+
+function setImportBusy(text) {
+    var btn = UI.$("importSaveBtn");
+    importInProgress = !!text;
+    btn.classList.toggle("is-busy", importInProgress);
+    btn.textContent = text || "Import";
+    btn.disabled = importInProgress;
+    if (!importInProgress) updateImportValidity();
+}
+
+// Select the newly imported set and show it (clearing a search that might hide it).
+function revealImportedSet(id) {
+    if (id == null) return;
+    HighlightedSetId = String(id);
+    var search = UI.$("librarySearch");
+    if (search && search.value) search.value = "";
+    refreshLibrary();
+}
+
 function importSave() {
+    if (importInProgress) return;
     try {
-        var osuInput = document.getElementById("uploadOsuMulti");
-        var audioInput = document.getElementById("uploadAudioImport");
-        var osuFiles = osuInput && osuInput.files ? Array.prototype.slice.call(osuInput.files) : [];
-        var audioFile = audioInput && audioInput.files ? audioInput.files[0] : null;
+        var osuFiles = filesOf("uploadOsuMulti");
+        var audioFile = filesOf("uploadAudioImport")[0] || null;
 
         if (osuFiles.length === 0) {
-            alert("Select at least one .osu file.");
+            UI.toast("Choose at least one .osu file.", { type: "warning" });
             return;
         }
         if (!audioFile) {
-            alert("Select an audio file.");
+            UI.toast("Choose an audio file.", { type: "warning" });
             return;
         }
 
+        setImportBusy("Importing\u2026");
+        var title = null;
         Promise.all(osuFiles.map(readFileAsText)).then(function (texts) {
             var items = texts.map(function (text, i) { return { name: osuFiles[i].name, text: text }; });
 
@@ -82,17 +121,24 @@ function importSave() {
                     difficulties: parsedResult.difficulties,
                     dateAdded: Date.now()
                 };
+                title = setRecord.title;
                 return addBeatmapSet(setRecord);
             });
-        }).then(function () {
-            cancelManualImport();
-            refreshLibrary();
+        }).then(function (newId) {
+            setImportBusy(null);
+            cancelImport();
+            revealImportedSet(newId);
+            var n = osuFiles.length;
+            UI.toast("Imported \u201c" + title + "\u201d (" + n + " difficult" + (n === 1 ? "y" : "ies") + ")", { type: "success" });
         }).catch(function (err) {
-            alert(err.message);
+            // Keep the dialog open so the files can be fixed and retried.
+            setImportBusy(null);
+            UI.toast("Import failed: " + err.message, { type: "error", duration: 0 });
             console.error(err);
         });
     } catch (err) {
-        alert("Import failed: " + err.message);
+        setImportBusy(null);
+        UI.toast("Import failed: " + err.message, { type: "error", duration: 0 });
         console.error(err);
     }
 }
@@ -128,18 +174,60 @@ function parseOsuTextsMainThread(items) {
     return { title: title, artist: artist, difficulties: difficulties };
 }
 
+function formatFileSize(bytes) {
+    if (!(bytes >= 0)) return "";
+    if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+// Lists the chosen files under a drop zone (first few by name, then "+N more").
 function updateFileSummary(inputId, summaryId) {
     var input = document.getElementById(inputId);
     var summary = document.getElementById(summaryId);
     if (!input || !summary) return;
-    var files = input.files ? Array.prototype.slice.call(input.files) : [];
+    var files = filesOf(inputId);
+    UI.clear(summary);
+    summary.classList.toggle("is-empty", files.length === 0);
     if (files.length === 0) {
         summary.textContent = input.multiple ? "No files selected" : "No file selected";
-        summary.classList.add("empty");
-        return;
+    } else {
+        var MAX_LISTED = 4;
+        files.slice(0, MAX_LISTED).forEach(function (f) {
+            summary.appendChild(UI.el("div", { class: "dlg-file" }, [
+                UI.el("span", { class: "dlg-file__name ui-truncate", text: f.name, title: f.name }),
+                UI.el("span", { class: "dlg-file__size ui-tabular", text: formatFileSize(f.size) })
+            ]));
+        });
+        if (files.length > MAX_LISTED) {
+            summary.appendChild(UI.el("div", { class: "dlg-file dlg-file--more", text: "+" + (files.length - MAX_LISTED) + " more" }));
+        }
     }
-    summary.classList.remove("empty");
-    summary.textContent = files.length === 1 ? files[0].name : files.length + " files selected";
+    updateImportValidity();
+}
+
+var IMPORT_SUMMARY_FOR = {
+    uploadOszMulti: "oszFileSummary",
+    uploadOsuMulti: "osuFileSummary",
+    uploadAudioImport: "audioFileSummary"
+};
+
+UI.actions.register({
+    importFilesChanged: function (el) { updateFileSummary(el.id, IMPORT_SUMMARY_FOR[el.id]); },
+    importSave: function () { if (isManualImportTab()) importSave(); else importOszSave(); }
+});
+
+// Does `file` fit the input's accept list (".osz", "audio/*", ...)? Drops aren't filtered by the browser.
+function fileMatchesAccept(file, accept) {
+    if (!accept) return true;
+    var name = file.name.toLowerCase();
+    var type = (file.type || "").toLowerCase();
+    return accept.split(",").some(function (rule) {
+        rule = rule.trim().toLowerCase();
+        if (!rule) return false;
+        if (rule.charAt(0) === ".") return name.slice(-rule.length) === rule;
+        if (rule.slice(-2) === "/*") return type.indexOf(rule.slice(0, -1)) === 0 || (rule === "audio/*" && /\.(mp3|ogg|oga|wav|m4a|flac|aac|opus)$/.test(name));
+        return type === rule;
+    });
 }
 
 function wireDropZone(zoneId, inputId, summaryId) {
@@ -150,21 +238,36 @@ function wireDropZone(zoneId, inputId, summaryId) {
     ["dragenter", "dragover"].forEach(function (evt) {
         zone.addEventListener(evt, function (e) {
             e.preventDefault();
-            zone.classList.add("dragover");
+            zone.classList.add("is-dragover");
         });
     });
     ["dragleave", "drop"].forEach(function (evt) {
         zone.addEventListener(evt, function (e) {
             e.preventDefault();
-            zone.classList.remove("dragover");
+            // dragleave also fires when moving onto a child; only clear when leaving the zone itself.
+            if (evt === "dragleave" && zone.contains(e.relatedTarget)) return;
+            zone.classList.remove("is-dragover");
         });
     });
     zone.addEventListener("drop", function (e) {
         var dropped = e.dataTransfer && e.dataTransfer.files;
-        if (dropped && dropped.length > 0) {
-            input.files = dropped;
-            updateFileSummary(inputId, summaryId);
+        if (!dropped || dropped.length === 0) return;
+        var all = Array.prototype.slice.call(dropped);
+        var ok = all.filter(function (f) { return fileMatchesAccept(f, input.accept); });
+        if (!input.multiple) ok = ok.slice(0, 1);
+        if (ok.length < all.length) {
+            var skipped = all.length - ok.length;
+            UI.toast(skipped + " file" + (skipped === 1 ? " was" : "s were") + " skipped (expected " + input.accept + ").", { type: "warning" });
         }
+        if (!ok.length) return;
+        try {
+            var dt = new DataTransfer();
+            ok.forEach(function (f) { dt.items.add(f); });
+            input.files = dt.files;
+        } catch (err) {
+            input.files = dropped; // DataTransfer() unsupported: take the drop as is
+        }
+        updateFileSummary(inputId, summaryId);
     });
 }
 
@@ -287,27 +390,36 @@ async function parseOszFileMainThread(file) {
 }
 
 async function importOszSave() {
-    var oszInput = document.getElementById("uploadOszMulti");
-    var oszFiles = oszInput && oszInput.files ? Array.prototype.slice.call(oszInput.files) : [];
+    if (importInProgress) return;
+    var oszFiles = filesOf("uploadOszMulti");
     if (oszFiles.length === 0) {
-        alert("Select at least one .osz file.");
+        UI.toast("Choose at least one .osz file.", { type: "warning" });
         return;
     }
 
     var errors = [];
+    var imported = [];
+    var lastId = null;
     for (var i = 0; i < oszFiles.length; i++) {
+        setImportBusy(oszFiles.length > 1 ? "Importing " + (i + 1) + " / " + oszFiles.length + "\u2026" : "Importing\u2026");
         try {
             var setRecord = await parseOszFile(oszFiles[i]);
-            await addBeatmapSet(setRecord);
+            lastId = await addBeatmapSet(setRecord);
+            imported.push(setRecord.title);
         } catch (err) {
             console.error(err);
             errors.push(oszFiles[i].name + ": " + err.message);
         }
     }
+    setImportBusy(null);
 
-    cancelImport();
-    refreshLibrary();
+    // If nothing worked, keep the dialog open so another file can be picked.
+    if (imported.length) {
+        cancelImport();
+        revealImportedSet(lastId);
+        UI.toast(imported.length === 1 ? "Imported \u201c" + imported[0] + "\u201d" : "Imported " + imported.length + " beatmaps", { type: "success" });
+    }
     if (errors.length > 0) {
-        alert("Some files failed to import:\n" + errors.join("\n"));
+        UI.toast((imported.length ? "Some files couldn't be imported:\n" : "Import failed:\n") + errors.join("\n"), { type: "error", duration: 0 });
     }
 }

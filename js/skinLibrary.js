@@ -49,6 +49,7 @@ function saveCurrentAsSkin() {
     var sel = document.getElementById("skinLibrarySelect");
     if (sel) sel.value = id;
     if (nameEl) nameEl.value = "";
+    UI.toast("Saved skin \u201c" + name + "\u201d", { type: "success" });
 }
 
 function getSelectedSkinEntry() {
@@ -66,15 +67,24 @@ function applySelectedSkin() {
     populateSkinUI();
     saveActiveSkin();
     applyActiveSkin();
+    UI.toast("Applied skin \u201c" + entry.name + "\u201d", { type: "success" });
 }
 
 function deleteSelectedSkin() {
     var entry = getSelectedSkinEntry();
     if (!entry) return;
-    if (!confirm('Delete skin "' + entry.name + '"? This cannot be undone.')) return;
-    var list = getSkinLibrary().filter(function (e) { return e.id !== entry.id; });
-    saveSkinLibrary(list);
-    populateSkinList();
+    UI.confirm({
+        title: "Delete skin \u201c" + entry.name + "\u201d?",
+        message: "It's removed from your saved skins. The skin you're using right now doesn't change. This can't be undone.",
+        confirmText: "Delete",
+        danger: true
+    }).then(function (ok) {
+        if (!ok) return;
+        var list = getSkinLibrary().filter(function (e) { return e.id !== entry.id; });
+        saveSkinLibrary(list);
+        populateSkinList();
+        UI.toast("Deleted skin \u201c" + entry.name + "\u201d", { type: "success" });
+    });
 }
 
 function exportSkinObject(name, data) {
@@ -112,8 +122,9 @@ function importSkinFile(event) {
             populateSkinList();
             var sel = document.getElementById("skinLibrarySelect");
             if (sel) sel.value = id;
+            UI.toast("Imported skin \u201c" + name + "\u201d", { type: "success" });
         } catch (e) {
-            alert("Invalid skin file.");
+            UI.toast("\u201c" + file.name + "\u201d isn't a valid skin file.", { type: "error" });
         }
     };
     reader.readAsText(file);
